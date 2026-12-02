@@ -1906,6 +1906,9 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
        <label class="full">Ubicación en el archivo (caja, archivero, estante…)<input id="rsUb" maxlength="80" placeholder="Ej. Archivero 2, cajón 3"></label>
        <label class="full">Observaciones<input id="rsNt" maxlength="200"></label>
        <label class="full">Escaneo del documento (opcional: PDF, JPG o PNG, hasta 10 MB)<input id="rsFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+       <label class="full">Título electrónico (opcional)<input id="rsFileTE" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+       <label class="full">Certificado total de estudios (opcional)<input id="rsFileCT" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+       <label class="full">Otros documentos que quieras guardar en este registro (opcional; puedes elegir varios, el nombre del archivo será su descripción)<input id="rsFileOt" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
      </div>
      <p class="hint" id="rsAr"></p><p class="hint" id="rsMsg" style="min-height:1.4em"></p>
      <div class="bar" style="justify-content:flex-end;margin:0"><button id="rsCan">Cancelar</button><button class="p" id="rsOk">Guardar</button></div>
@@ -2083,6 +2086,9 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
        <label>Número de la identificación<input id="rxNm" maxlength="40"></label>
        <label class="full">Observaciones (opcional)<input id="rxNt" maxlength="200"></label>
        <label class="full">Escaneo del documento (opcional: PDF, JPG o PNG, hasta 10 MB)<input id="rxFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+       <label class="full">Título electrónico (opcional)<input id="rxFileTE" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+       <label class="full">Certificado total de estudios (opcional)<input id="rxFileCT" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+       <label class="full">Otros documentos (opcional; puedes elegir varios, el nombre del archivo será su descripción)<input id="rxFileOt" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
        <label class="full">Escaneo del acta de entrega firmada (opcional; también puedes cargarla después)<input id="rxActa" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
      </div>
      <label class="hint" style="display:flex;flex-direction:row;gap:8px;align-items:center;color:var(--ink)"><input id="rxPdf" type="checkbox" checked style="width:auto"> Descargar el acta de entrega para firmarla</label>
@@ -2090,7 +2096,17 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
      <div class="bar" style="justify-content:flex-end;margin:0"><button id="rxCan">Cancelar</button><button class="p" id="rxOk">Guardar y generar acta</button></div>
    </dialog>
 
-   <dialog id="dRsH" style="width:min(560px,96vw)"><h2 id="rsHT"></h2><div id="rsHL"></div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="p" id="rsHCls">Cerrar</button></div></dialog>
+   <dialog id="dRsD" style="width:min(620px,96vw)"><h2 id="rsDT">Documentos del registro</h2>
+    <div id="rsDL"></div>
+    <div class="row need-admin" id="rsDF" style="margin-top:10px">
+      <label>Documento<select id="rsDK"><option value="te">Título electrónico</option><option value="ct">Certificado total de estudios</option><option value="ot">Otro documento</option></select></label>
+      <label id="rsDDW" hidden>Descripción del documento<input id="rsDD" maxlength="80" placeholder="Ej. CURP, acta de nacimiento"></label>
+      <label class="full">Archivo (PDF, JPG o PNG, hasta 10 MB)<input id="rsDFile" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"></label>
+    </div>
+    <p class="hint" id="rsDMsg" style="min-height:1.4em"></p>
+    <div class="bar" style="justify-content:flex-end;margin:0"><button class="p need-admin" id="rsDAdd">Agregar al registro</button><button id="rsDCls">Cerrar</button></div>
+  </dialog>
+  <dialog id="dRsH" style="width:min(560px,96vw)"><h2 id="rsHT"></h2><div id="rsHL"></div><div class="bar" style="justify-content:flex-end;margin:10px 0 0"><button class="p" id="rsHCls">Cerrar</button></div></dialog>
 
    <dialog id="dSo" style="width:min(560px,96vw)">
      <h2>Nueva solicitud</h2>
@@ -9951,6 +9967,25 @@ var RSTIPOS=["Título profesional","Cédula profesional","Certificado de estudio
 var RSIDS=["INE","Pasaporte","Licencia de conducir","Cédula profesional","Otra identificación oficial"];
 function rsLista(){return Object.keys(RSG).map(function(k){return Object.assign({id:k},RSG[k])})}
 function rsNum(n){return "R-"+String(n).padStart(6,"0")}
+var RSDK={te:"Título electrónico",ct:"Certificado total de estudios"};
+function rsDocs(r){return (r&&r.docs)||[]}
+function rsArchMsg(f){return !/\.(pdf|jpe?g|png)$/i.test(f.name)?"«"+f.name+"»: los escaneos deben ser PDF, JPG o PNG.":f.size>10*1024*1024?"«"+f.name+"» pesa más de 10 MB.":""}
+/* sube los documentos adicionales de un diálogo y devuelve la lista nueva, sin repetir título electrónico ni certificado total */
+async function rsSubeDocs(base,te,ct,ots,por){
+  var L=(base||[]).slice(),ahora=new Date().toISOString(),mov=[];
+  async function sube(k,rot,f){var u=await ASSETS.upload(f,{privado:true,categoria:"resguardo"});var it={k:k,rot:rot,id:u.id,name:f.name,size:u.sizeBytes||f.size,f:ahora,p:por};
+    if(k!=="ot"){var i=L.findIndex(function(x){return x.k===k});if(i>-1){L[i]=it;mov.push({f:ahora,a:rot+" reemplazado",p:por,n:f.name});return}}
+    L.push(it);mov.push({f:ahora,a:rot+" cargado",p:por,n:f.name})}
+  if(te)await sube("te",RSDK.te,te);if(ct)await sube("ct",RSDK.ct,ct);
+  for(var i=0;i<ots.length;i++)await sube("ot",ots[i].rot,ots[i].f);
+  return {docs:L,mov:mov};
+}
+function rsAdjuntosDe(prefix){
+  var te=$(prefix+"FileTE").files[0],ct=$(prefix+"FileCT").files[0],ot=Array.prototype.slice.call($(prefix+"FileOt").files).map(function(f){return {rot:f.name.replace(/\.[^.]+$/,"").slice(0,80),f:f}});
+  var todos=[te,ct].concat(ot.map(function(o){return o.f})).filter(Boolean),m="";
+  for(var i=0;i<todos.length&&!m;i++)m=rsArchMsg(todos[i]);
+  return {te:te,ct:ct,ot:ot,n:todos.length,err:m};
+}
 function rsSub(r){return r.externo?"Persona externa (no es alumno)"+(r.plan?" · "+r.plan:""):r.mat+" · "+r.plan}
 function rsDe(r,art){return art+" "+String(r.nombre).toUpperCase()+(r.externo?(r.plan?" ("+r.plan+")":""):", con matrícula "+r.mat+", del plan de estudios de "+r.plan)}
 function rsTag(r){return r.estado==="entregado"?'<span class="tag pagado" style="white-space:nowrap">Entregado</span>':'<span class="tag parcial" style="white-space:nowrap">En resguardo</span>'}
@@ -9964,10 +9999,11 @@ function renderRes(){
   var F=L.filter(function(r){return (!fe||(fe==="sinreg"?!!r.sinRegistro:r.estado===fe))&&(!fp||(fp==="__ext"?!!r.externo:r.plan===fp))&&(!ft||r.tipo===ft)&&(!q||nz([r.nombre,r.mat,r.num,r.docFolio,r.plan].join(" ")).indexOf(q)>-1)}).sort(function(a,b){return String(b.num).localeCompare(String(a.num))});
   $("rsTb").innerHTML=F.length?F.map(function(r){
     var ed=r.estado==="entregado";
-    return '<tr><td><b>'+esc(r.num)+'</b></td><td style="white-space:normal;max-width:165px">'+esc(r.nombre)+'<br><span class="hint">'+esc(rsSub(r))+'</span></td><td>'+esc(r.tipo)+(r.docFolio?'<br><span class="hint">Folio/núm. '+esc(r.docFolio)+'</span>':'')+(r.fechaExp?'<br><span class="hint">Expedido '+esc(fd(r.fechaExp))+'</span>':'')+'<br><span class="hint">'+(r.fechaRec?'Recibido '+esc(fd(r.fechaRec))+' · '+esc(r.ubic||"sin ubicación"):'Sin recepción registrada (se registró al entregarlo)')+'</span></td><td style="white-space:normal;max-width:150px">'+rsTag(r)+(ed&&r.entrega?'<br><span class="hint">'+esc(fd(r.entrega.fecha))+'<br>'+esc(r.entrega.receptor)+'</span>':'')+(r.sinRegistro?'<br><span class="hint">Registrado al entregar</span>':'')+'</td>'+
+    return '<tr><td><b>'+esc(r.num)+'</b></td><td style="white-space:normal;max-width:165px">'+esc(r.nombre)+'<br><span class="hint">'+esc(rsSub(r))+'</span></td><td>'+esc(r.tipo)+(r.docFolio?'<br><span class="hint">Folio/núm. '+esc(r.docFolio)+'</span>':'')+(r.fechaExp?'<br><span class="hint">Expedido '+esc(fd(r.fechaExp))+'</span>':'')+'<br><span class="hint">'+(r.fechaRec?'Recibido '+esc(fd(r.fechaRec))+' · '+esc(r.ubic||"sin ubicación"):'Sin recepción registrada (se registró al entregarlo)')+(rsDocs(r).length?'<br><span class="hint">Adjuntos: '+esc(rsDocs(r).map(function(x){return x.rot}).join(", "))+'</span>':'')+'</span></td><td style="white-space:normal;max-width:150px">'+rsTag(r)+(ed&&r.entrega?'<br><span class="hint">'+esc(fd(r.entrega.fecha))+'<br>'+esc(r.entrega.receptor)+'</span>':'')+(r.sinRegistro?'<br><span class="hint">Registrado al entregar</span>':'')+'</td>'+
       '<td style="white-space:normal;min-width:215px"><div style="display:flex;flex-wrap:wrap;gap:5px">'+
       (r.archivo?'<a href="/_blob/'+attr(r.archivo.id)+'" target="_blank" rel="noopener" class="need-admin" title="Ver el escaneo del documento" style="'+RSCB+';border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--surface);font-weight:500">Escaneo</a>':'')+
       '<button class="need-admin'+(r.archivo?'':' p')+'" style="'+RSCB+'" title="Subir el escaneo del documento a este registro" data-rf="'+attr(r.id)+'">'+(r.archivo?"Cambiar escaneo":"Cargar escaneo")+'</button>'+
+      '<button style="'+RSCB+'" title="Título electrónico, certificado total y otros documentos de este registro" data-rd="'+attr(r.id)+'">Documentos'+(rsDocs(r).length?' ('+rsDocs(r).length+')':'')+'</button>'+
       '<button style="'+RSCB+'" title="Ver los movimientos" data-rh="'+attr(r.id)+'">Historial</button>'+
       (r.sinRegistro?'':'<button class="need-admin" style="'+RSCB+'" title="Constancia de recepción en resguardo (PDF)" data-rr="'+attr(r.id)+'">Constancia</button>')+
       (ed?'<button class="need-admin" style="'+RSCB+'" title="Acta de entrega (PDF)" data-rn="'+attr(r.id)+'">Acta</button>'+(r.actaFirmada?'<a href="/_blob/'+attr(r.actaFirmada.id)+'" target="_blank" rel="noopener" class="need-admin" title="Ver el acta de entrega firmada" style="'+RSCB+';border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--surface);font-weight:500">Acta firmada</a>':'')+'<button class="need-admin'+(r.actaFirmada?'':' p')+'" style="'+RSCB+'" title="Subir el escaneo del acta de entrega firmada" data-ra="'+attr(r.id)+'">'+(r.actaFirmada?"Cambiar acta firmada":"Cargar acta firmada")+'</button>':'<button class="p need-admin" style="'+RSCB+'" data-re="'+attr(r.id)+'">Entregar</button>')+
@@ -9991,6 +10027,8 @@ function abreRs(id){
   $("rsTp").innerHTML=RSTIPOS.map(function(t){return '<option>'+esc(t)+'</option>'}).join("");$("rsTp").value=r?r.tipo:RSTIPOS[0];
   $("rsDf").value=r?r.docFolio||"":"";$("rsFx").value=r?r.fechaExp||"":"";$("rsFr").value=r?r.fechaRec||today():today();$("rsUb").value=r?r.ubic||"":"";$("rsNt").value=r?r.notas||"":"";$("rsFile").value="";
   $("rsAr").textContent=r&&r.archivo?"Escaneo cargado: "+r.archivo.name+" (si eliges otro archivo, se reemplaza)":"";
+  ["rsFileTE","rsFileCT","rsFileOt"].forEach(function(i){$(i).value=""});
+  $("rsAr").textContent=($("rsAr").textContent||"")+(r&&rsDocs(r).length?" Adjuntos en el registro: "+rsDocs(r).map(function(x){return x.rot}).join(", ")+" (el botón «Documentos» de la fila los administra).":"");
   $("rsMsg").textContent="";$("dRs").showModal();
 }
 function rsPerUI(){var ex=$("rsPer").value==="externo";$("rsAlW").hidden=ex;$("rsExW").hidden=!ex;$("rsSxW").hidden=!ex;$("rsPlW").hidden=!ex}
@@ -10012,19 +10050,22 @@ $("rsOk").onclick=async function(){
     if(!/\.(pdf|jpe?g|png)$/i.test(f.name)){msg("El escaneo debe ser PDF, JPG o PNG.",true);return}
     if(f.size>10*1024*1024){msg("El escaneo pesa más de 10 MB.",true);return}
   }
+  var AJ=rsAdjuntosDe("rs");if(AJ.err){msg(AJ.err,true);return}
   var b=this;b.disabled=true;
   try{
     var arch=old&&old.archivo||null;
-    if(f){if(!(await assetsLib()))throw new Error("No se pueden subir archivos en esta sesión.");var up=await ASSETS.upload(f,{privado:true,categoria:"resguardo"});arch={id:up.id,name:f.name,size:up.sizeBytes||f.size}}
+    if(f||AJ.n){if(!(await assetsLib()))throw new Error("No se pueden subir archivos en esta sesión.")}
+    if(f){var up=await ASSETS.upload(f,{privado:true,categoria:"resguardo"});arch={id:up.id,name:f.name,size:up.sizeBytes||f.size}}
     var ahora=new Date().toISOString(),por=APP?APP.name:"";
+    var SD=await rsSubeDocs(old?old.docs:[],AJ.te,AJ.ct,AJ.ot,por);
     if(old){
       var d=Object.assign({},old);delete d.id;
       if(ext)Object.assign(d,{nombre:nomE,sexo:$("rsSx").value,plan:$("rsPlx").value.trim()});
-      Object.assign(d,{tipo:tipo,docFolio:df,fechaExp:fx,fechaRec:fr,ubic:ub,notas:nt,archivo:arch,mov:(old.mov||[]).concat([{f:ahora,a:"Datos corregidos"+(f?" y escaneo reemplazado":""),p:por}])});
+      Object.assign(d,{tipo:tipo,docFolio:df,fechaExp:fx,fechaRec:fr,ubic:ub,notas:nt,archivo:arch,mov:(old.mov||[]).concat([{f:ahora,a:"Datos corregidos"+(f?" y escaneo reemplazado":""),p:por}],SD.mov)});if(SD.docs.length)d.docs=SD.docs;
       await DBH.doc("resguardos/"+RSEDIT).set(d);RSG[RSEDIT]=d;
     }else{
       var num=rsNum(await folios(1,"meta/folioR")),id=uid();
-      var d2=Object.assign(ext?{sid:"",externo:true,nombre:nomE,mat:"",plan:$("rsPlx").value.trim(),sexo:$("rsSx").value}:{sid:sid,nombre:s.nombre,mat:s.mat,plan:planDe(s),sexo:s.sexo||""},{num:num,tipo:tipo,docFolio:df,fechaExp:fx,fechaRec:fr,ubic:ub,notas:nt,archivo:arch,estado:"resguardo",recibe:por,mov:[{f:ahora,a:"Recibido en resguardo",p:por,n:ub?"Ubicación: "+ub:""}]});
+      var d2=Object.assign(ext?{sid:"",externo:true,nombre:nomE,mat:"",plan:$("rsPlx").value.trim(),sexo:$("rsSx").value}:{sid:sid,nombre:s.nombre,mat:s.mat,plan:planDe(s),sexo:s.sexo||""},{num:num,tipo:tipo,docFolio:df,fechaExp:fx,fechaRec:fr,ubic:ub,notas:nt,archivo:arch,estado:"resguardo",recibe:por,mov:[{f:ahora,a:"Recibido en resguardo",p:por,n:ub?"Ubicación: "+ub:""}].concat(SD.mov)});if(SD.docs.length)d2.docs=SD.docs;
       await DBH.doc("resguardos/"+id).set(d2);RSG[id]=d2;
     }
     $("dRs").close();renderRes();
@@ -10062,6 +10103,7 @@ $("rsEOk").onclick=async function(){
 $("rsTb").onclick=async function(e){
   var d=e.target.dataset;
   if(d.rh){var r=RSG[d.rh];if(!r)return;$("rsHT").textContent="Historial · "+r.num+" · "+r.nombre;$("rsHL").innerHTML=(r.mov||[]).slice().reverse().map(function(m){return '<div class="pay"><span>'+esc(m.a)+(m.n?' <small>'+esc(m.n)+'</small>':'')+'</span><span class="hint">'+esc(String(m.f).slice(0,10).split("-").reverse().join("/"))+' · '+esc(m.p||"")+'</span></div>'}).join("")||'<p class="hint">Sin movimientos.</p>';$("dRsH").showModal();return}
+  if(d.rd){abreRsD(d.rd);return}
   if(ROL!=="admin")return;
   if(d.rf)return rfElige("s",d.rf);
   if(d.ra)return rfElige("sa",d.ra);
@@ -10081,6 +10123,43 @@ $("rsTb").onclick=async function(e){
   }
 };
 var rsT=null;
+/* ---- documentos del registro: título electrónico, certificado total y otros ---- */
+var RSDID=null;
+function rsDRender(){
+  var r=RSG[RSDID];if(!r)return;var L=rsDocs(r),adm=ROL==="admin";
+  $("rsDT").textContent="Documentos · "+r.num+" · "+r.nombre;
+  $("rsDL").innerHTML=(r.archivo?'<div class="pay"><span><b>'+esc(r.tipo)+'</b> <small>escaneo principal · '+esc(r.archivo.name)+'</small></span><span><a href="/_blob/'+attr(r.archivo.id)+'" target="_blank" rel="noopener">Abrir</a></span></div>':'')+
+    (L.length?L.map(function(x,i){return '<div class="pay"><span><b>'+esc(x.rot)+'</b> <small>'+esc(x.name)+(x.f?' · '+esc(fd(String(x.f).slice(0,10))):'')+'</small></span><span><a href="/_blob/'+attr(x.id)+'" target="_blank" rel="noopener">Abrir</a>'+(adm?' · <a href="#" class="need-admin" data-rdx="'+i+'">Quitar</a>':'')+'</span></div>'}).join(""):'<p class="hint">Este registro no tiene más documentos adjuntos. Puedes agregar el título electrónico, el certificado total de estudios y los demás documentos que quieras guardar aquí.</p>');
+}
+function abreRsD(id){
+  var r=RSG[id];if(!r)return;RSDID=id;rsDRender();$("rsDK").value="te";$("rsDDW").hidden=true;$("rsDD").value="";$("rsDFile").value="";$("rsDMsg").textContent="";$("dRsD").showModal();
+}
+$("rsDK").onchange=function(){$("rsDDW").hidden=this.value!=="ot"};
+$("rsDCls").onclick=function(){$("dRsD").close()};
+$("rsDL").onclick=async function(e){
+  var i=e.target.dataset&&e.target.dataset.rdx;if(i===undefined||ROL!=="admin")return;e.preventDefault();
+  var r=RSG[RSDID];if(!r)return;var L=rsDocs(r).slice(),x=L[+i];if(!x)return;
+  if(e.target.textContent!=="¿Seguro?"){e.target.textContent="¿Seguro?";return}
+  var d=Object.assign({},r);delete d.id;L.splice(+i,1);d.docs=L;d.mov=(r.mov||[]).concat([{f:new Date().toISOString(),a:x.rot+" quitado del registro",p:APP?APP.name:"",n:x.name}]);
+  try{await DBH.doc("resguardos/"+RSDID).set(d);RSG[RSDID]=d;rsDRender();renderRes()}catch(er){dberr(er)}
+};
+$("rsDAdd").onclick=async function(){
+  var msg=function(t,bad){$("rsDMsg").style.color=bad?"var(--bad)":"var(--ok)";$("rsDMsg").textContent=t};
+  var r=RSG[RSDID],k=$("rsDK").value,f=$("rsDFile").files[0],ds=$("rsDD").value.replace(/\s+/g," ").trim();
+  if(!r||ROL!=="admin")return;
+  if(k==="ot"&&ds.length<3){msg("Escribe qué documento es (por ejemplo, CURP o acta de nacimiento).",true);return}
+  if(!f){msg("Elige el archivo.",true);return}
+  var m=rsArchMsg(f);if(m){msg(m,true);return}
+  var b=this;b.disabled=true;
+  try{
+    if(!(await assetsLib()))throw new Error("No se pueden subir archivos en esta sesión.");
+    var por=APP?APP.name:"",SD=await rsSubeDocs(r.docs,k==="te"?f:null,k==="ct"?f:null,k==="ot"?[{rot:ds,f:f}]:[],por);
+    var d=Object.assign({},r);delete d.id;d.docs=SD.docs;d.mov=(r.mov||[]).concat(SD.mov);
+    await DBH.doc("resguardos/"+RSDID).set(d);RSG[RSDID]=d;rsDRender();renderRes();
+    $("rsDFile").value="";$("rsDD").value="";msg("Listo: el documento quedó guardado en "+r.num+".");
+  }catch(e){msg((e&&(e.code||e.message))||"No se pudo guardar.",true)}
+  b.disabled=false;
+};
 /* ---- acuse de entrega de un documento que no estaba registrado ---- */
 function rxPerUI(){var ex=$("rxPer").value==="externo";$("rxAlW").hidden=ex;$("rxExW").hidden=!ex;$("rxSxW").hidden=!ex;$("rxPlW").hidden=!ex}
 $("rxPer").onchange=rxPerUI;
@@ -10105,18 +10184,19 @@ $("rxOk").onclick=async function(){
   if(idn.length<3){msg("Anota el número de la identificación que presenta.",true);return}
   var bad=[f1,f2].filter(Boolean).find(function(f){return !/\.(pdf|jpe?g|png)$/i.test(f.name)||f.size>10*1024*1024});
   if(bad){msg(/\.(pdf|jpe?g|png)$/i.test(bad.name)?"«"+bad.name+"» pesa más de 10 MB.":"Los escaneos deben ser PDF, JPG o PNG.",true);return}
+  var AJ=rsAdjuntosDe("rx");if(AJ.err){msg(AJ.err,true);return}
   var b=this;b.disabled=true;
   try{
     var arch=null,acta=null;
-    if(f1||f2){if(!(await assetsLib()))throw new Error("No se pueden subir archivos en esta sesión.")}
+    if(f1||f2||AJ.n){if(!(await assetsLib()))throw new Error("No se pueden subir archivos en esta sesión.")}
     if(f1){var u1=await ASSETS.upload(f1,{privado:true,categoria:"resguardo"});arch={id:u1.id,name:f1.name,size:u1.sizeBytes||f1.size}}
     if(f2){var u2=await ASSETS.upload(f2,{privado:true,categoria:"resguardo"});acta={id:u2.id,name:f2.name,size:u2.sizeBytes||f2.size}}
-    var por=APP?APP.name:"",ahora=new Date().toISOString(),num=rsNum(await folios(1,"meta/folioR")),id=uid(),q=$("rxQ").value;
+    var por=APP?APP.name:"",ahora=new Date().toISOString(),num=rsNum(await folios(1,"meta/folioR")),id=uid(),q=$("rxQ").value,SD=await rsSubeDocs([],AJ.te,AJ.ct,AJ.ot,por);
     var d=Object.assign(ext?{sid:"",externo:true,nombre:nomE,mat:"",plan:$("rxPl").value.trim(),sexo:$("rxSx").value}:{sid:s.id,nombre:s.nombre,mat:s.mat,plan:planDe(s),sexo:s.sexo||""},{
       num:num,tipo:tipo,docFolio:df,fechaExp:fx,fechaRec:"",ubic:"",notas:$("rxNt").value.trim(),archivo:arch,estado:"entregado",sinRegistro:true,recibe:"",
       entrega:{fecha:fe,receptor:rc,quien:q,idTipo:$("rxIt").value,idNum:idn,nota:$("rxNt").value.trim(),por:por},
-      mov:[{f:ahora,a:"Entrega registrada sin recepción previa en resguardo",p:por,n:"Acuse de entrega generado al entregar"},{f:ahora,a:"Entregado a "+rc+(q==="titular"?" (titular)":" (persona autorizada)"),p:por,n:$("rxIt").value+" "+idn}].concat(arch?[{f:ahora,a:"Escaneo cargado",p:por,n:f1.name}]:[],acta?[{f:ahora,a:"Acta de entrega firmada cargada",p:por,n:f2.name}]:[])});
-    if(acta)d.actaFirmada=acta;
+      mov:[{f:ahora,a:"Entrega registrada sin recepción previa en resguardo",p:por,n:"Acuse de entrega generado al entregar"},{f:ahora,a:"Entregado a "+rc+(q==="titular"?" (titular)":" (persona autorizada)"),p:por,n:$("rxIt").value+" "+idn}].concat(arch?[{f:ahora,a:"Escaneo cargado",p:por,n:f1.name}]:[],acta?[{f:ahora,a:"Acta de entrega firmada cargada",p:por,n:f2.name}]:[],SD.mov)});
+    if(acta)d.actaFirmada=acta;if(SD.docs.length)d.docs=SD.docs;
     await DBH.doc("resguardos/"+id).set(d);RSG[id]=d;$("dRsX").close();renderRes();
     if($("rxPdf").checked)acuseEntregaPDF(d);
   }catch(e){msg((e&&(e.code||e.message))||"No se pudo guardar.",true)}
@@ -10239,7 +10319,7 @@ function acuseRecepcionPDF(r){
   d.setFont("helvetica","bold");d.setFontSize(11);d.text("A QUIEN CORRESPONDA:",15,y);y+=12;
   d.setFont("helvetica","normal");d.setFontSize(11);
   var t=d.splitTextToSize("Universidad Lafragua hace constar que recibió, y mantiene en resguardo en el archivo de Control escolar, el siguiente documento original perteneciente a "+rsDe(r,art)+":",180);d.text(t,15,y);y+=t.length*6.2+5;
-  [["Documento",r.tipo],["Número o folio del documento",r.docFolio||"—"],["Fecha de expedición",r.fechaExp?fd(r.fechaExp):"—"],["Fecha de recepción",fd(r.fechaRec)],["Ubicación en el archivo",r.ubic||"—"],["Recibió",r.recibe||"Control escolar"]].forEach(function(p){
+  [["Documento",r.tipo],["Número o folio del documento",r.docFolio||"—"],["Fecha de expedición",r.fechaExp?fd(r.fechaExp):"—"],["Fecha de recepción",fd(r.fechaRec)],["Ubicación en el archivo",r.ubic||"—"],["Recibió",r.recibe||"Control escolar"]].concat(rsDocs(r).length?[["También se resguarda",rsDocs(r).map(function(x){return x.rot}).join(", ")]]:[]).forEach(function(p){
     d.setFont("helvetica","bold");d.text(p[0]+":",25,y);d.setFont("helvetica","normal");d.text(d.splitTextToSize(String(p[1]),95)[0],85,y);y+=7});
   y+=6;t=d.splitTextToSize("El documento será entregado únicamente a su titular o a la persona que él autorice por escrito, previa identificación oficial vigente, y de la entrega quedará constancia firmada.",180);d.text(t,15,y);y+=t.length*6.2+16;
   d.setFont("helvetica","bold");d.text("ATENTAMENTE",105,y,{align:"center"});y+=30;
@@ -10257,7 +10337,7 @@ function acuseEntregaPDF(r){
   var quien=e.quien==="titular"?"el titular del documento":"persona autorizada por el titular";
   var ps=["Universidad Lafragua hace constar que el día "+fechaLarga(e.fecha)+" entregó a "+String(e.receptor).toUpperCase()+", "+quien+", quien se identificó con "+e.idTipo+" número "+e.idNum+", el siguiente documento original, que se encontraba "+(r.fechaRec?"en resguardo desde el "+fechaLarga(r.fechaRec):"en el archivo de Control escolar")+":"];
   var t=d.splitTextToSize(ps[0],180);d.text(t,15,y);y+=t.length*6.2+5;
-  [["Documento",r.tipo],["Número o folio del documento",r.docFolio||"—"],["A nombre de",String(r.nombre).toUpperCase()],r.externo?["Persona",r.plan?"No es alumno · "+r.plan:"No es alumno de la escuela"]:["Matrícula y plan",r.mat+" · "+r.plan],["Folio de resguardo",r.num]].forEach(function(p){
+  [["Documento",r.tipo],["Número o folio del documento",r.docFolio||"—"],["A nombre de",String(r.nombre).toUpperCase()],r.externo?["Persona",r.plan?"No es alumno · "+r.plan:"No es alumno de la escuela"]:["Matrícula y plan",r.mat+" · "+r.plan],["Folio de resguardo",r.num]].concat(rsDocs(r).length?[["También se entrega",rsDocs(r).map(function(x){return x.rot}).join(", ")]]:[]).forEach(function(p){
     d.setFont("helvetica","bold");d.text(p[0]+":",25,y);d.setFont("helvetica","normal");d.text(d.splitTextToSize(String(p[1]),95)[0],85,y);y+=7});
   y+=6;if(e.nota){t=d.splitTextToSize("Observaciones: "+e.nota,180);d.text(t,15,y);y+=t.length*6.2+3}
   t=d.splitTextToSize("Quien recibe manifiesta haber revisado el documento y recibirlo de conformidad, por lo que la escuela queda libre de su guarda y custodia.",180);d.text(t,15,y);y+=t.length*6.2+44;

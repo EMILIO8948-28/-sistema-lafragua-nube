@@ -146,6 +146,24 @@ dialog::backdrop{background:rgba(10,20,35,.55)}
 .drg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:6px 0 10px}
 .mod{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:flex;flex-direction:column;gap:6px;font:inherit;color:var(--ink)}
 button.mod{cursor:pointer}button.mod:hover{border-color:var(--accent)}
+#dLs{width:min(560px,100vw);padding:0;max-height:100dvh}
+#dLs .ls-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+#dLs .ls-top h2{margin:0;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dLs .ls-top button{padding:10px 14px;min-height:44px}
+#dLs .ls-body{padding:12px}
+#dLs .ls-m{width:100%;text-align:left;display:flex;flex-direction:column;gap:3px;padding:14px;margin:0 0 10px;min-height:64px;font:inherit}
+#dLs .ls-cnt{position:sticky;top:64px;z-index:1;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}
+#dLs .lsr{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 8px;background:var(--surface)}
+#dLs .lsr .lsn{font-weight:600;margin-bottom:6px;display:flex;flex-direction:column}
+#dLs .lsr .lsn small{font-weight:400;color:var(--muted)}
+#dLs .lsg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#dLs .lsg button{min-height:52px;font-size:15px;font-weight:600;border-radius:10px}
+#dLs .lsg button.on[data-v="P"]{background:var(--ok);color:#fff;border-color:var(--ok)}
+#dLs .lsg button.on[data-v="R"]{background:var(--warn);color:#fff;border-color:var(--warn)}
+#dLs .lsg button.on[data-v="F"]{background:var(--bad);color:#fff;border-color:var(--bad)}
+#dLs .ls-bar{position:sticky;bottom:0;z-index:2;display:flex;gap:8px;padding:10px 12px;background:var(--surface);border-top:1px solid var(--line)}
+#dLs .ls-bar button{flex:1;min-height:52px;font-size:15px}
+@media (max-width:640px){#dLs{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;border:0}}
 .mod b{font:700 18px "Bricolage Grotesque",Figtree,sans-serif}.mod span{color:var(--muted);font-size:14px;font-weight:400}.mod .st{color:var(--ink);font-weight:600}
 body.locked main{visibility:hidden}
 #login{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px))}
@@ -198,6 +216,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
     <button class="mod" id="mPag"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H17v3.5"/><path d="M3 7.5v10A2.5 2.5 0 0 0 5.5 20H19a1 1 0 0 0 1-1v-3"/><path d="M21 9.5h-5a2.5 2.5 0 0 0 0 5h5z"/><circle cx="16.3" cy="12" r=".6" fill="currentColor"/></svg></span><b>Finanzas</b><span>Pagos de alumnos, verificación de transferencias, gastos y corte de caja, estado de cuenta final, nómina docente y nómina administrativa.</span><span class="st" id="mPagS"></span></button>
     <button class="mod" id="mIns"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.7 3-6 6.5-6s6.5 2.3 6.5 6"/><path d="M19 7v6M16 10h6"/></svg></span><b>Inscripción de alumnos</b><span>Nuevas admisiones: alta del alumno, grupo, pago de inscripción, ficha y recibo.</span><span class="st" id="mInsS"></span></button>
     <button class="mod" id="mDoc"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="1.8"/><path d="M12 16v4M8 20h8"/><path d="M7 8.5h6M7 11.5h4"/><circle cx="17" cy="9.5" r="1.3"/></svg></span><b>Mis asignaturas</b><span>Listas, contenido y calificaciones de las asignaturas que se te asignaron.</span><span class="st" id="mDocS"></span></button>
+    <button class="mod" id="mLs" hidden><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l1.6 1.6L14 6.5M9 14l1.6 1.6L14 12.5"/><path d="M9 19h6"/></svg></span><b>Pase de lista</b><span>Marca la asistencia desde tu celular, rápido y aunque falle el internet.</span><span class="st" id="mLsS"></span></button>
     <button class="mod" id="mTit"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5L12 4.5l10 5-10 5z"/><path d="M6 12v5c0 1.6 2.7 3 6 3s6-1.4 6-3v-5"/><path d="M22 9.5v6"/></svg></span><b>Titulaciones por experiencia laboral</b><span>Trámites de titulación: datos, documentos, abonos y expediente en PDF.</span><span class="st" id="mTitS"></span></button>
     <button class="mod" id="mNom" hidden data-fin="1"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.7 3-6 6.5-6 1.2 0 2.3.3 3.2.8"/><circle cx="17.5" cy="16.5" r="4"/><path d="M17.5 14.5v2l1.4 1"/></svg></span><b>Nómina docente</b><span>Pago mensual a docentes por asignatura y horas: $120 por hora, y $150 en Enfermería, maestría y doctorado.</span><span class="st" id="mNomS"></span></button>
     <button class="mod" id="mNa" hidden data-fin="1"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5"/><path d="M3 12.5h18"/><path d="M11 12.5v2h2v-2"/></svg></span><b>Nómina administrativa</b><span>Sueldos del personal administrativo: empleados, periodos, bonos, descuentos y recibos. Cuenta como gasto en el corte de caja y en el estado de cuenta final.</span><span class="st" id="mNaS"></span></button>
@@ -874,6 +893,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
   <div class="wrap"><table style="min-width:900px"><thead><tr><th>Folio</th><th>Nombre</th><th>Grado</th><th>Proceso</th><th class="n">Costo</th><th class="n">Abonado</th><th class="n">Saldo</th><th>Documentos</th></tr></thead><tbody id="tiTb"></tbody></table></div>
 </div>
 <div id="vDoc" hidden>
+  <button class="mod" id="dmLs" style="border-color:var(--accent);margin-bottom:12px;width:100%;min-height:72px" hidden><b>✅ Pase de lista</b><span>Marca la asistencia de tus alumnos desde el celular, rápido y aunque falle el internet.</span><span class="st" id="dmLsS"></span></button>
   <div class="mod" style="cursor:default;border-color:var(--accent);margin-bottom:12px"><b>📌 La asistencia vale un 20 % sobre el valor de la calificación</b><span>Tenlo presente al planear y al evaluar a tus grupos.</span></div>
   <div id="cmBoxD"></div>
   <p class="hint" id="dmSub"></p>
@@ -1761,6 +1781,23 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
      <p class="hint" id="asMsg" style="min-height:1.4em"></p>
      <div class="bar"><button id="asRes">Ver resumen de asistencia</button><button class="d" id="asBor" hidden>Borrar esta sesión</button><button id="asCls">Cerrar</button><button class="p" id="asOk">Guardar asistencia</button></div>
      <div id="asResumen" hidden><p class="hint" id="asResN"></p><div class="wrap"><table style="min-width:560px"><thead><tr><th>Alumno</th><th class="n">Asistió</th><th class="n">Retardo</th><th class="n">Faltó</th><th class="n">Justificada</th><th class="n">% asistencia</th><th class="n">Calificación (0 a 10)</th></tr></thead><tbody id="asResTb"></tbody></table></div></div>
+   </dialog>
+
+   <dialog id="dLs">
+     <div class="ls-top"><button id="lsAtras" hidden aria-label="Volver a mis asignaturas">←</button><h2 id="lsT">Pase de lista</h2><button id="lsX" aria-label="Cerrar">✕</button></div>
+     <div class="ls-body">
+       <div id="lsCola" class="mod" style="cursor:default;border-color:var(--warn);margin-bottom:10px" hidden><b id="lsColaT"></b><span>Se enviarán solas cuando haya internet.</span><button id="lsEnv">Enviar ahora</button></div>
+       <div id="lsA"></div>
+       <div id="lsB" hidden>
+         <p class="hint" id="lsS" style="margin:0 0 6px"></p>
+         <div class="row" style="align-items:end"><label>Fecha de la sesión<input type="date" id="lsFec"></label><label style="flex:0 0 auto"><button id="lsSab" type="button" style="min-height:44px">Sábado reciente</button></label></div>
+         <input id="lsBus" type="search" placeholder="Buscar alumno" aria-label="Buscar alumno" style="margin-top:8px;min-height:44px">
+         <div class="ls-cnt" id="lsCnt"></div>
+         <div id="lsL"></div>
+         <p class="hint" id="lsMsg" style="min-height:1.4em"></p>
+       </div>
+     </div>
+     <div class="ls-bar" id="lsBar" hidden><button id="lsTodos" type="button">Todos presentes</button><button class="p" id="lsOk" type="button">Guardar lista</button></div>
    </dialog>
 
    <dialog id="dCc" style="width:min(980px,98vw)">
@@ -4492,6 +4529,7 @@ function renderHome(){
   var av=Object.keys(ACU||{}).map(function(k){return estAc(ACU[k])});
   $("mAcuS").textContent=av.filter(function(e){return e==="Vigente"}).length+" vigentes · "+av.filter(function(e){return e==="Vencido"}).length+" vencidos";
   if(typeof misClases==="function"&&ROL==="docente")$("mDocS").textContent=misClases().length+" asignaturas";
+  if(typeof lsArranque==="function")lsArranque();
   var tl=Object.keys(TIT_||{}).map(function(k){return TIT_[k]});
   $("mTitS").textContent=tl.length+(tl.length===1?" trámite":" trámites")+" · "+tl.filter(function(t){return t.iniciado}).length+" en proceso";
   var al2=Object.keys(A2||{}).map(function(k){return A2[k]});
@@ -6000,6 +6038,7 @@ function evdDocRender(){
 }
 function renderDm(){
   if(ROL==="docente"&&EVDD===null&&!EVDDB)evdDocCarga();else if(ROL==="docente")evdDocRender();
+  if(typeof lsArranque==="function")lsArranque();
   if(ROL!=="docente"){$("dmL").innerHTML="";return}
   var L=misClases(),d=DOC[miDoc()];
   $("dmSub").textContent=(d?d.nombre+" · ":"")+L.length+(L.length===1?" asignatura asignada":" asignaturas asignadas");
@@ -8764,6 +8803,7 @@ function aplicaModulos(){
     if(m[0]==="calendario")vis=!(APP&&APP.rol==="alumno");   /* lo ven todos */
     $(t).hidden=!vis;
   });
+  if(typeof lsHome==="function")lsHome();
   $("mUsr").hidden=!accesoVista("usr");$("mBk").hidden=!accesoVista("bk");$("mDir").hidden=!accesoVista("dir");$("mAv").hidden=!accesoVista("av");$("mSp").hidden=!accesoVista("sp");
   $("mNot").hidden=!accesoVista("not");if(typeof renderNotBadge==="function")renderNotBadge();
   if(accesoVista("not")&&typeof cargaNot==="function"&&!aplicaModulos.nt){aplicaModulos.nt=1;setTimeout(cargaNot,50)}
@@ -11835,6 +11875,102 @@ $("asOk").onclick=async function(){
 $("asBor").onclick=async function(){
   var m=MAT[ASM];if(!m||!puedeAs(m)||!confirm("¿Borrar la asistencia del "+fd(ASF)+"?"))return;
   try{var ses=Object.assign({},asSes(ASM));delete ses[ASF];var d={mid:ASM,sesiones:ses,act:new Date().toISOString(),por:APP?APP.name:""};await DBH.doc("asistencia/"+ASM).set(d);ASI[ASM]=d;ASF=sabReciente();asCarga(ASF);$("asMsg").style.color="var(--ok)";$("asMsg").textContent="Sesión borrada."}catch(e){dberr(e)}
+};
+/* ===== Pase de lista (asistencia rápida para el celular del docente) ===== */
+var LSM=null,LSF="",LSD={},LSQ="";
+function perIni(per){var m=/^(Sep–Dic|Ene–Abr|May–Ago) (\d{4})$/.exec(per);return m?m[2]+(m[1]==="Sep–Dic"?"-09-01":m[1]==="Ene–Abr"?"-01-01":"-05-01"):""}
+function lsCola(){try{return JSON.parse(localStorage.getItem(KEY+"-plcola")||"[]")||[]}catch(e){return []}}
+function lsGuardaCola(L){try{localStorage.setItem(KEY+"-plcola",JSON.stringify(L))}catch(e){}}
+function lsMisMat(){var d=miDoc();if(!d)return [];var po=periodos();return Object.keys(MAT).map(function(k){return Object.assign({id:k},MAT[k])}).filter(function(m){return m.docId===d&&!matCerrada(m)}).sort(function(a,b){return po.indexOf(b.per)-po.indexOf(a.per)||String(a.ini||"99").localeCompare(String(b.ini||"99"))||String(a.nom).localeCompare(String(b.nom))})}
+function lsFalta(m){var sr=sabReciente();return !!m.ini&&perIni(m.per)&&sr>=perIni(m.per)&&sr<=perFin(m.per)&&!asSes(m.id)[sr]&&!lsCola().some(function(x){return x.mid===m.id&&x.fecha===sr})}
+function lsHome(){
+  var c=$("mLs");if(!c)return;var doc=!!(APP&&APP.rol==="docente"&&APP.doc);c.hidden=!doc;$("dmLs").hidden=!doc;if(!doc)return;
+  var f=lsMisMat().filter(lsFalta).length,q=lsCola().length;
+  $("mLsS").textContent=$("dmLsS").textContent=(q?q+(q===1?" lista sin enviar":" listas sin enviar")+" · ":"")+(f?f+(f===1?" asignatura sin lista del "+fd(sabReciente()):" asignaturas sin lista del "+fd(sabReciente())):"Al corriente");
+}
+function lsVista(b){$("lsA").hidden=b;$("lsB").hidden=!b;$("lsBar").hidden=!b;$("lsAtras").hidden=!b}
+function lsColaUI(){var n=lsCola().length;$("lsCola").hidden=!n;$("lsColaT").textContent=n?n+(n===1?" lista guardada en este teléfono sin enviar":" listas guardadas en este teléfono sin enviar"):""}
+function abreLs(){
+  if(!(APP&&APP.rol==="docente"&&APP.doc))return;
+  LSM=null;lsVista(false);$("lsT").textContent="Pase de lista";lsColaUI();lsMats();$("dLs").showModal();lsFlush();
+}
+function lsMats(){
+  var L=lsMisMat(),sab=new Date().getDay()===6;
+  $("lsA").innerHTML=L.length?'<p class="hint" style="margin:0 0 8px">Elige la asignatura para pasar lista.</p>'+L.map(function(m){
+    var ses=Object.keys(asSes(m.id)).sort(),ult=ses.length?ses[ses.length-1]:"",al=alumnosMat(m).length;
+    return '<button class="mod ls-m" data-lsm="'+attr(m.id)+'"><b>'+esc(m.nom)+'</b><span>'+esc(m.plan)+' · cuatrimestre '+m.cuat+' · '+al+(al===1?" alumno":" alumnos")+'</span><span class="hint">'+(m.ini?esc(hor(m))+(m.aula?" · "+esc(m.aula):""):"Horario por definir")+' · '+(ult?"última lista: "+esc(fd(ult)):"aún sin listas")+'</span>'+
+      (lsFalta(m)?'<span class="tag sin" style="align-self:flex-start">Falta la lista del '+esc(fd(sabReciente()))+'</span>':(sab&&m.ini?'<span class="hint">Hoy hay clase</span>':''))+'</button>'}).join(""):'<p class="empty">No tienes asignaturas abiertas para pasar lista.</p>';
+}
+function lsFechaIni(){var f=new Date().getDay()===6?today():sabReciente();return f>today()?today():f}
+function lsAbre(mid){
+  var m=MAT[mid];if(!m||!puedeAs(m)||matCerrada(m))return;LSM=mid;$("lsT").textContent=m.nom;$("lsBus").value="";$("lsMsg").textContent="";lsVista(true);lsCarga(lsFechaIni());
+}
+function lsCarga(f){
+  LSF=f;$("lsFec").value=f;$("lsFec").max=today();var ex=asSes(LSM)[f]||{},q=lsCola().filter(function(x){return x.mid===LSM&&x.fecha===f})[0];
+  LSD={};alumnosMat(MAT[LSM]).forEach(function(s){var v=(q&&q.marcas[s.id])||ex[s.id];if(v)LSD[s.id]=v});lsRender();
+}
+function lsRender(){
+  var m=MAT[LSM];if(!m)return;var al=alumnosMat(m),q=nz($("lsBus").value),ya=!!asSes(LSM)[LSF],c={P:0,R:0,F:0,s:0};
+  al.forEach(function(s){if(LSD[s.id])c[LSD[s.id]]++;else c.s++});
+  $("lsS").textContent=m.plan+" · "+(m.ini?hor(m):"horario por definir")+(ya?" · ya hay lista de esta fecha, al guardar se actualiza":"");
+  $("lsCnt").innerHTML='<span><b>'+c.P+'</b> asistieron</span><span><b>'+c.R+'</b> retardos</span><span><b>'+c.F+'</b> faltas</span><span><b>'+c.s+'</b> sin marcar</span>';
+  $("lsL").innerHTML=al.length?al.filter(function(s){return !q||nz(s.nombre+" "+s.mat).indexOf(q)>-1}).map(function(s){
+    var v=LSD[s.id]||"",jus=jusCubre(s.id,LSF);
+    var b=function(k,t){return '<button type="button" data-lss="'+attr(s.id)+'" data-v="'+k+'" class="'+(v===k?"on":"")+'" aria-pressed="'+(v===k)+'">'+t+'</button>'};
+    return '<div class="lsr"><div class="lsn">'+esc(s.nombre)+'<small>'+esc(s.mat)+(jus?' · tiene justificante aprobado':'')+'</small></div><div class="lsg">'+b("P","Asistió")+b("R","Retardo")+b("F","Faltó")+'</div></div>'}).join("")||'<p class="empty">Ningún alumno coincide.</p>':'<p class="empty">Esta asignatura aún no tiene alumnos en sus grupos.</p>';
+  $("lsOk").textContent=ya?"Guardar cambios":"Guardar lista";
+}
+$("mLs").onclick=$("dmLs").onclick=abreLs;
+function lsArranque(){lsHome();if(lsArranque.hecho||!(APP&&APP.rol==="docente"&&APP.doc))return;lsArranque.hecho=1;setTimeout(lsFlush,1500);if(/[?&]lista=1/.test(location.search))setTimeout(abreLs,300)}
+$("lsX").onclick=function(){$("dLs").close();lsHome()};
+$("lsAtras").onclick=function(){LSM=null;lsVista(false);$("lsT").textContent="Pase de lista";lsMats();lsColaUI()};
+$("lsA").onclick=function(e){var b=e.target.closest("[data-lsm]");if(b)lsAbre(b.dataset.lsm)};
+$("lsL").onclick=function(e){var b=e.target.closest("[data-lss]");if(!b)return;var sc=$("lsL").parentNode,y=$("dLs").scrollTop;LSD[b.dataset.lss]=b.dataset.v;lsRender();$("dLs").scrollTop=y};
+$("lsBus").oninput=lsRender;
+$("lsTodos").onclick=function(){alumnosMat(MAT[LSM]).forEach(function(s){if(!LSD[s.id])LSD[s.id]="P"});lsRender()};
+$("lsSab").onclick=function(){var f=sabReciente();lsCarga(f>today()?today():f)};
+$("lsFec").onchange=function(){var f=this.value;if(!f)return;if(f>today()){$("lsMsg").style.color="var(--bad)";$("lsMsg").textContent="No se puede pasar lista de una fecha futura.";this.value=LSF;return}$("lsMsg").textContent="";lsCarga(f)};
+async function lsEnvia(it){
+  var m=MAT[it.mid];if(!m)throw {code:"404"};var sn=await DBH.doc("asistencia/"+it.mid).get(),cur=sn&&sn.exists?(sn.data()||{}):null;
+  var ses=Object.assign({},cur?cur.sesiones:asSes(it.mid));ses[it.fecha]=it.marcas;
+  var d={mid:it.mid,sesiones:ses,act:new Date().toISOString(),por:it.por||(APP?APP.name:"")};
+  await DBH.doc("asistencia/"+it.mid).set(d);ASI[it.mid]=d;
+}
+function lsRed(e){return !e||!e.code||e.code==="TypeError"}
+var LSFL=false;
+async function lsFlush(){
+  if(LSFL||!(APP&&APP.rol==="docente")||!DBH)return;var L=lsCola();if(!L.length)return;LSFL=true;var quedan=[],desc=0,env=0;
+  for(var i=0;i<L.length;i++){
+    var it=L[i];
+    if(!MAT[it.mid]||matCerrada(MAT[it.mid])){desc++;continue}
+    try{await lsEnvia(it);env++}
+    catch(e){if(lsRed(e)||!navigator.onLine){quedan=quedan.concat(L.slice(i));break}desc++}
+  }
+  lsGuardaCola(quedan);LSFL=false;lsColaUI();lsHome();
+  if($("dLs").open){if(env||desc){$("lsMsg").style.color=env?"var(--ok)":"var(--bad)";$("lsMsg").textContent=(env?env+(env===1?" lista enviada.":" listas enviadas."):"")+(desc?" "+desc+(desc===1?" lista ya no se pudo guardar (asignatura cerrada o sin permiso).":" listas ya no se pudieron guardar (asignatura cerrada o sin permiso)."):"")}if(LSM)lsCarga(LSF);else lsMats()}
+}
+$("lsEnv").onclick=lsFlush;
+window.addEventListener("online",function(){lsFlush()});
+$("lsOk").onclick=async function(){
+  var m=MAT[LSM],M=$("lsMsg");if(!m||!puedeAs(m))return;
+  var bad=function(t){M.style.color="var(--bad)";M.textContent=t};
+  if(matCerrada(m)){bad("Esta asignatura ya está cerrada.");return}
+  if(!LSF||LSF>today()){bad("Elige la fecha de la sesión (no puede ser futura).");return}
+  var al=alumnosMat(m),fal=al.filter(function(s){return !LSD[s.id]});
+  if(!al.length){bad("No hay alumnos en esta asignatura.");return}
+  if(fal.length){bad("Falta marcar a "+fal.length+(fal.length===1?" alumno.":" alumnos.")+" Usa «Todos presentes» y corrige a quien faltó.");return}
+  var it={mid:LSM,fecha:LSF,marcas:{},por:APP?APP.name:"",t:Date.now()};al.forEach(function(s){it.marcas[s.id]=LSD[s.id]});
+  var b=this;b.disabled=true;
+  try{
+    await lsEnvia(it);
+    lsGuardaCola(lsCola().filter(function(x){return !(x.mid===it.mid&&x.fecha===it.fecha)}));
+    M.style.color="var(--ok)";M.textContent="Lista del "+fd(LSF)+" guardada."+" "+Object.keys(it.marcas).filter(function(k){return it.marcas[k]==="F"}).length+" faltas.";lsRender();lsHome();
+  }catch(e){
+    if(lsRed(e)||!navigator.onLine){lsGuardaCola(lsCola().filter(function(x){return !(x.mid===it.mid&&x.fecha===it.fecha)}).concat([it]));M.style.color="var(--warn)";M.textContent="Sin internet: la lista quedó guardada en este teléfono y se enviará sola cuando regrese la conexión.";lsColaUI();lsHome()}
+    else if(e.code==="403"){bad("No se pudo guardar: esta asignatura ya está cerrada o no tienes permiso.")}
+    else bad("No se pudo guardar: "+(e.message||"error")+".");
+  }
+  b.disabled=false;
 };
 /* ---- Bloques del cuatrimestre (1.er y 2.º bloque de asignaturas) y cierre de ciclo ---- */
 function perMitad(per){var m=/^(Sep–Dic|Ene–Abr|May–Ago) (\d{4})$/.exec(per);if(!m)return "";return m[2]+(m[1]==="Sep–Dic"?"-10-31":m[1]==="Ene–Abr"?"-02-29":"-06-30")}

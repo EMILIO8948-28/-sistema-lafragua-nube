@@ -363,6 +363,8 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
       <button id="pNuevo">Nuevo plan de estudios</button>
       <button id="pRen">Cambiar nombre del plan</button>
       <button id="pCu">Cambiar cuatrimestres del plan</button>
+      <button id="pMov">Pasar alumnos a otro plan</button>
+      <button class="d" id="pDelPlan">Eliminar plan de estudios</button>
       <button class="p" id="pImpJ">Cargar contenido de las materias (archivo .json)</button>
       <input id="pFileJ" type="file" accept=".json,application/json" hidden>
     </div>
@@ -2069,6 +2071,28 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
      <div class="bar" style="justify-content:flex-end;margin:0"><button id="cuCan">Cancelar</button><button class="p" id="cuOk">Guardar duración</button></div>
    </dialog>
 
+   <dialog id="dBm" style="width:min(680px,96vw)">
+     <h2>Pasar alumnos a otro plan</h2>
+     <p class="hint">Cambia de plan, de una vez, a los alumnos que elijas (por ejemplo, del plan anterior al nuevo). <b>No se borra nada:</b> sus calificaciones, pagos e historial se conservan y el cambio queda anotado en «Movimientos del alumno». Sus cargos se recalculan con las tarifas del plan nuevo. En el plan nuevo cuentan como aprobadas solo las asignaturas que se llaman igual; las demás quedan pendientes. No se incluye a egresados ni bajas.</p>
+     <div class="row"><label>Plan de origen<select id="bmOri"></select></label><label>Plan de destino<select id="bmDes"></select></label></div>
+     <div class="bar" style="margin:6px 0"><button id="bmTodos">Seleccionar todos</button><button id="bmSin">Solo los que no tienen calificaciones</button><button id="bmNinguno">Ninguno</button></div>
+     <div class="wrap" style="max-height:34vh;overflow:auto"><table style="min-width:520px"><thead><tr><th></th><th>Matrícula</th><th>Alumno</th><th class="n">Calificaciones</th><th class="n">Ya aprobadas en el plan nuevo</th></tr></thead><tbody id="bmB"></tbody></table></div>
+     <div class="row"><label>Grupo del plan nuevo (opcional)<select id="bmGr"></select></label><label>Motivo del cambio<input id="bmMot" maxlength="300" value="Cambio al plan de estudios nuevo"></label></div>
+     <p class="hint" id="bmRes" style="font-weight:600;color:var(--ink)"></p>
+     <p class="hint" id="bmMsg" style="min-height:1.4em"></p>
+     <div class="bar" style="justify-content:flex-end;margin:0"><button id="bmCan">Cancelar</button><button class="p" id="bmOk" disabled>Pasar alumnos</button></div>
+   </dialog>
+
+   <dialog id="dDp" style="width:min(560px,96vw)">
+     <h2>Eliminar un plan de estudios</h2>
+     <p class="hint">Solo se puede eliminar un plan que ya no se usa: sin alumnos (ni bajas ni egresados), grupos, clases del calendario, calificaciones ni demás registros. Se borran el plan, sus asignaturas y los contenidos cargados. Esta acción no se puede deshacer.</p>
+     <div class="row"><label class="full">Plan<select id="dpPlan"></select></label></div>
+     <p class="hint" id="dpRes" style="font-weight:600;color:var(--ink)"></p>
+     <div id="dpConfW" hidden><div class="row"><label class="full">Para confirmar, escribe el nombre del plan tal como aparece arriba<input id="dpConf" autocomplete="off"></label></div></div>
+     <p class="hint" id="dpMsg" style="min-height:1.4em"></p>
+     <div class="bar" style="justify-content:flex-end;margin:0"><button id="dpCan">Cancelar</button><button class="d" id="dpOk" disabled>Eliminar el plan</button></div>
+   </dialog>
+
    <dialog id="dRn" style="width:min(560px,96vw)">
      <h2>Cambiar el nombre del plan</h2>
      <p class="hint">El nombre nuevo se actualiza en todos los módulos y en los registros que ya existen: alumnos, grupos, calendario, materias, asignaturas del plan, calificaciones, constancias, justificantes, egresados, acuerdos de pago, resguardos y docentes. Conviene descargar un respaldo antes.</p>
@@ -2565,8 +2589,11 @@ var PL0=[
  {k:"Doctorado",n:16,col:2000,ins:1000,rein:1000,tit:30000}];
 function loadRen(){try{return JSON.parse(localStorage.getItem(KEY+"-ren")||"{}")||{}}catch(e){return {}}}
 var REN=loadRen();
+function loadElim(){try{var x=JSON.parse(localStorage.getItem(KEY+"-elim")||"[]");return Array.isArray(x)?x:[]}catch(e){return []}}
+var ELIM=loadElim();
+function saveElim(){try{localStorage.setItem(KEY+"-elim",JSON.stringify(ELIM))}catch(e){}}
 function saveRen(){try{localStorage.setItem(KEY+"-ren",JSON.stringify(REN))}catch(e){}}
-function loadPlans(){try{var r=localStorage.getItem(KEY+"-plans");if(r){var x=JSON.parse(r);x.forEach(function(p){if(!(p.ins>0)&&!(p.rein>0)){p.ins=800;p.rein=800}});PL0.forEach(function(d){var q=x.find(function(p){return p.k===d.k});if(!q&&!REN[d.k])x.push(JSON.parse(JSON.stringify(d)));else if((!(q.tit>0)&&d.tit>0)||(d.k==="Enfermería"&&q.tit===23000))q.tit=d.tit});return x}}catch(e){}return JSON.parse(JSON.stringify(PL0))}
+function loadPlans(){try{var r=localStorage.getItem(KEY+"-plans");if(r){var x=JSON.parse(r);x.forEach(function(p){if(!(p.ins>0)&&!(p.rein>0)){p.ins=800;p.rein=800}});PL0.forEach(function(d){var q=x.find(function(p){return p.k===d.k});if(!q&&!REN[d.k]&&ELIM.indexOf(d.k)<0)x.push(JSON.parse(JSON.stringify(d)));else if((!(q.tit>0)&&d.tit>0)||(d.k==="Enfermería"&&q.tit===23000))q.tit=d.tit});return x}}catch(e){}return JSON.parse(JSON.stringify(PL0))}
 var PL=loadPlans();
 function savePlans(){try{localStorage.setItem(KEY+"-plans",JSON.stringify(PL))}catch(e){}}
 function nz(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()}
@@ -4274,7 +4301,7 @@ $("plOk").onclick=async function(){
   PL.forEach(function(p,i){Object.assign(p,nuevos[i])});
   EXTRA={costo:Math.max(parseFloat($("exCosto").value)||0,0),min:Math.min(Math.max(parseFloat($("exMin").value)||0,0),10),cred:Math.max(parseFloat($("exCred").value)||0,0)};
   CONSC={costo:Math.max(parseFloat($("exCons").value)||0,0)};
-  try{await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN});$("dPl").close();rebuild();if(MOD==="esc"&&ETAB==="P")renderPlan()}catch(e){PL.forEach(function(p,i){Object.assign(p,previo[i])});dberr(e)}
+  try{await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN,elim:ELIM});$("dPl").close();rebuild();if(MOD==="esc"&&ETAB==="P")renderPlan()}catch(e){PL.forEach(function(p,i){Object.assign(p,previo[i])});dberr(e)}
 };
 $("uni").oninput=null;
 $("uni").onchange=async function(){if(ROL!=="admin")return;try{await DBH.doc("config/app").set({uni:this.value.trim()})}catch(e){dberr(e)}};
@@ -4315,7 +4342,7 @@ $("bMig").onclick=async function(){
       s.pagos.forEach(function(g){var k=parseInt(String(g.folio||"").replace(/\D/g,""),10)||0;if(k>top)top=k});
     }
     var d=await DBH.doc("meta/folio").get();if(top>((d.exists&&d.data().n)||0))await DBH.doc("meta/folio").set({n:top});
-    await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN});
+    await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN,elim:ELIM});
     try{localStorage.setItem(KEY+"-migrado","1")}catch(e){}
     LEGACY=[];b.hidden=true;rebuild();alert("Listo: los datos ya están en la base compartida.");
   }catch(e){dberr(e)}
@@ -9618,8 +9645,9 @@ async function crearPlan(p,sinRefrescar){
   if(!esAdminReal())throw new Error("Solo el Administrador puede crear planes de estudio.");
   if(planExiste(p.k))throw new Error("Ya existe un plan con ese nombre.");
   if(REN[p.k]){delete REN[p.k];saveRen()}
+  if(ELIM.indexOf(p.k)>-1){ELIM=ELIM.filter(function(k){return k!==p.k});saveElim()}
   PL.push(p);savePlans();
-  await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN});
+  await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN,elim:ELIM});
   fillPlans();if(!sinRefrescar)rebuild();
   return p;
 }
@@ -10820,11 +10848,109 @@ $("rnOk").onclick=async function(){
     if(cat){await DBH.doc("catalogo/"+kn).set({plan:r.n,items:cat.items||[]});if(kn!==ko){await DBH.doc("catalogo/"+ko).delete();delete CATA[ko]}CATA[kn]={plan:r.n,items:cat.items||[]}}
     var P=PL.find(function(p){return p.k===r.v});P.k=r.n;
     Object.keys(REN).forEach(function(k){if(REN[k]===r.v)REN[k]=r.n});REN[r.v]=r.n;Object.keys(REN).forEach(function(k){if(REN[k]===k)delete REN[k]});
-    saveRen();savePlans();await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN});
+    saveRen();savePlans();await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN,elim:ELIM});
     if(NOMC.planes&&NOMC.planes[r.v]>0){var np=Object.assign({},NOMC.planes);np[r.n]=np[r.v];delete np[r.v];await DBH.doc("config/nomina").set({base:NOMC.base,esp:NOMC.esp,planes:np,docentes:NOMC.docentes||{}});NOMC=Object.assign({},NOMC,{planes:np})}
     fillPlans();rebuild();$("dRn").close();$("pPlan").value=r.n;renderPlan();
     pJm("El plan «"+r.v+"» ahora se llama «"+r.n+"»: se actualizaron "+L.length+" registros"+(cat?" y "+(cat.items||[]).length+" asignaturas":"")+". Las cargas de archivos con el nombre anterior se asignan al nombre nuevo.",false);
   }catch(e){say("No se pudo terminar el cambio ("+((e&&(e.code||e.message))||"error")+"). Los datos pudieron quedar a medias: vuelve a ejecutar el mismo cambio de nombre para completarlo.",true);$("rnOk").disabled=false;$("rnCan").disabled=false}
+};
+/* ===== Pasar varios alumnos de un plan a otro (usa el mismo cambio de plan de cada alumno: no borra nada) ===== */
+var BMSEL={};
+function bmLista(){var o=$("bmOri").value;return S.filter(function(s){return planDe(s)===o&&!esInact(s.id)}).sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre))})}
+function bmIguales(s,dest){var it=itemsDe(s.id);return catItems(dest).filter(function(c){return it.some(function(i){return nz(i.mat)===nz(c.nom)&&i.cal!=null&&i.cal>=MINAP})}).length}
+function bmPinta(){
+  var d=$("bmDes").value,L=bmLista(),nd=catItems(d).length;
+  Object.keys(BMSEL).forEach(function(k){if(!L.some(function(s){return s.id===k}))delete BMSEL[k]});
+  $("bmB").innerHTML=L.length?L.map(function(s){return '<tr><td><input type="checkbox" data-bm="'+attr(s.id)+'"'+(BMSEL[s.id]?' checked':'')+'></td><td>'+esc(s.mat)+'</td><td>'+esc(s.nombre)+'</td><td class="n">'+itemsDe(s.id).length+'</td><td class="n">'+bmIguales(s,d)+' de '+nd+'</td></tr>'}).join(""):'<tr><td colspan="5" class="hint">Este plan no tiene alumnos activos.</td></tr>';
+  var G=mvGrupos(d);$("bmGr").innerHTML='<option value="">Sin grupo por ahora (lo asignas después)</option>'+G.map(mvOpt).join("");
+  bmResumen();
+}
+function bmValida(){
+  var o=$("bmOri").value,d=$("bmDes").value;
+  if(o===d)return "Elige un plan de destino distinto al de origen.";
+  if(!catItems(d).length)return "El plan de destino todavía no tiene asignaturas cargadas; cárgalas primero.";
+  if($("bmMot").value.trim().length<3)return "Escribe el motivo del cambio.";
+  return "";
+}
+function bmResumen(){
+  var n=Object.keys(BMSEL).filter(function(k){return BMSEL[k]}).length,e=bmValida();
+  $("bmRes").textContent=e||(n?"Se pasarán "+n+" alumnos de «"+$("bmOri").value+"» a «"+$("bmDes").value+"».":"Marca los alumnos que quieres pasar.");
+  $("bmOk").disabled=!!e||!n;
+}
+function abreBm(){
+  if(!esAdminReal()){alert("Solo el Administrador puede pasar alumnos de un plan a otro.");return}
+  var op=PL.map(function(p){return '<option>'+esc(p.k)+'</option>'}).join("");
+  $("bmOri").innerHTML=op;$("bmDes").innerHTML=op;
+  var a=$("pPlan").value;if(PL.some(function(p){return p.k===a}))$("bmOri").value=a;
+  var o=PL.find(function(p){return p.k!==$("bmOri").value&&nz(p.k).indexOf(nz($("bmOri").value))===0});$("bmDes").value=o?o.k:(PL.find(function(p){return p.k!==$("bmOri").value})||PL[0]).k;
+  BMSEL={};$("bmMsg").textContent="";$("bmMot").value="Cambio al plan de estudios nuevo";$("bmCan").disabled=false;bmPinta();$("dBm").showModal();
+}
+$("pMov").onclick=abreBm;$("bmCan").onclick=function(){$("dBm").close()};
+$("bmOri").onchange=function(){BMSEL={};bmPinta()};$("bmDes").onchange=bmPinta;$("bmMot").oninput=bmResumen;
+$("bmB").onchange=function(e){var id=e.target.dataset.bm;if(id){BMSEL[id]=e.target.checked;bmResumen()}};
+$("bmTodos").onclick=function(){bmLista().forEach(function(s){BMSEL[s.id]=true});bmPinta()};
+$("bmNinguno").onclick=function(){BMSEL={};bmPinta()};
+$("bmSin").onclick=function(){BMSEL={};bmLista().forEach(function(s){if(!itemsDe(s.id).length)BMSEL[s.id]=true});bmPinta()};
+$("bmOk").onclick=async function(){
+  var say=function(t,bad){$("bmMsg").style.color=bad?"var(--bad)":"var(--ok)";$("bmMsg").textContent=t};
+  if(!esAdminReal())return;
+  var o=$("bmOri").value,d=$("bmDes").value,e=bmValida();if(e){say(e,true);return}
+  var ids=Object.keys(BMSEL).filter(function(k){return BMSEL[k]&&ST[k]&&planDe(ST[k])===o});if(!ids.length)return;
+  if(!confirm("¿Pasar "+ids.length+" alumnos de «"+o+"» a «"+d+"»?\n\nSu historial y calificaciones se conservan; sus cargos se recalculan con las tarifas del plan nuevo. Conviene tener un respaldo reciente."))return;
+  $("bmOk").disabled=true;$("bmCan").disabled=true;var hecho=0,fallas=[];
+  for(var i=0;i<ids.length;i++){
+    var s=ST[ids[i]],r=await cbApi("POST","/api/alumnos/mover",{sid:ids[i],tipo:"plan",plan:d,grupo:$("bmGr").value,motivo:$("bmMot").value.trim()});
+    if(r.ok)hecho++;else fallas.push(s.nombre+": "+((r.j&&r.j.error)||"error"));
+    say("Pasando alumnos… "+(i+1)+" de "+ids.length);
+  }
+  BMSEL={};
+  setTimeout(function(){rebuild();bmPinta();$("bmCan").disabled=false},900);
+  if(!fallas.length){$("dBm").close();pJm("Listo: "+hecho+" alumnos pasaron de «"+o+"» a «"+d+"». Sus calificaciones se conservan y el cambio quedó en sus movimientos.",false)}
+  else say("Se pasaron "+hecho+" alumnos; no se pudo con "+fallas.length+": "+fallas.slice(0,3).join("; ")+(fallas.length>3?"…":""),true);
+};
+/* ===== Eliminar un plan de estudios (solo Administrador; solo si no tiene ningún registro) ===== */
+function dpEstado(plan){
+  var P=PL.find(function(p){return p.k===plan});if(!P)return {e:"Elige el plan."};
+  if(PL.length<=1)return {e:"No se puede eliminar el único plan que existe."};
+  var o={},L=rnLista(plan);L.forEach(function(x){o[x.g]=(o[x.g]||0)+1});
+  var t=Object.keys(o).map(function(k){return o[k]+" "+k});
+  var its=catItems(plan),nc=its.filter(function(i){return i.ct}).length;
+  if(t.length)return {e:"No se puede eliminar «"+plan+"» porque todavía tiene: "+t.join(", ")+". Pasa a los alumnos a otro plan y quita esos registros primero; si solo quieres cambiarle el nombre, usa «Cambiar nombre del plan».",items:its,nc:nc};
+  return {ok:true,items:its,nc:nc,txt:"Se eliminará el plan «"+plan+"»"+(its.length?" con "+its.length+(its.length===1?" asignatura":" asignaturas")+(nc?" y "+nc+(nc===1?" contenido cargado":" contenidos cargados"):""):" (no tiene asignaturas)")+"."};
+}
+function dpRefresca(){
+  var plan=$("dpPlan").value,r=dpEstado(plan);$("dpMsg").textContent="";
+  $("dpRes").style.color=r.ok?"var(--ink)":"var(--bad)";$("dpRes").textContent=r.e||r.txt;
+  $("dpConfW").hidden=!r.ok;$("dpOk").disabled=!(r.ok&&$("dpConf").value.trim()===plan);
+}
+function abreDp(){
+  if(!esAdminReal()){alert("Solo el Administrador puede eliminar planes de estudio.");return}
+  $("dpPlan").innerHTML=PL.map(function(p){return '<option>'+esc(p.k)+'</option>'}).join("");
+  var a=$("pPlan").value;if(PL.some(function(p){return p.k===a}))$("dpPlan").value=a;
+  $("dpConf").value="";$("dpMsg").textContent="";$("dpCan").disabled=false;dpRefresca();$("dDp").showModal();
+}
+$("pDelPlan").onclick=abreDp;$("dpCan").onclick=function(){$("dDp").close()};
+$("dpPlan").onchange=function(){$("dpConf").value="";dpRefresca()};$("dpConf").oninput=dpRefresca;
+$("dpOk").onclick=async function(){
+  var say=function(t,bad){$("dpMsg").style.color=bad?"var(--bad)":"var(--ok)";$("dpMsg").textContent=t};
+  if(!esAdminReal())return;var plan=$("dpPlan").value,r=dpEstado(plan);
+  if(!r.ok){say(r.e,true);return}
+  if($("dpConf").value.trim()!==plan){say("Escribe el nombre del plan para confirmar.",true);return}
+  if(!confirm("¿Eliminar definitivamente el plan «"+plan+"»?\n\n"+r.txt+"\n\nConviene tener un respaldo reciente. No se puede deshacer."))return;
+  $("dpOk").disabled=true;$("dpCan").disabled=true;
+  try{
+    var its=r.items,i;
+    for(i=0;i<its.length;i++){if(its[i].ct)await DBH.doc("contenidos/"+its[i].id).delete()}
+    if(CATA[slug(plan)]){await DBH.doc("catalogo/"+slug(plan)).delete();delete CATA[slug(plan)]}
+    PL=PL.filter(function(p){return p.k!==plan});
+    Object.keys(REN).forEach(function(k){if(k===plan||REN[k]===plan)delete REN[k]});saveRen();
+    if(PL0.some(function(d){return d.k===plan})&&ELIM.indexOf(plan)<0)ELIM.push(plan);saveElim();
+    savePlans();await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN,elim:ELIM});
+    var nd=await DBH.doc("config/nomina").get();
+    if(nd.exists&&nd.data().planes&&nd.data().planes[plan]>0){var dn=nd.data(),np=Object.assign({},dn.planes);delete np[plan];await DBH.doc("config/nomina").set(Object.assign({},dn,{planes:np}));NOMC=Object.assign({},NOMC,{planes:np})}
+    fillPlans();rebuild();$("dDp").close();renderPlan();
+    pJm("El plan «"+plan+"» se eliminó"+(its.length?" junto con sus "+its.length+" asignaturas":"")+".",false);
+  }catch(e){say("No se pudo terminar la eliminación ("+((e&&(e.code||e.message))||"error")+"). Puede haber quedado a medias: vuelve a intentarlo.",true);$("dpCan").disabled=false;dpRefresca()}
 };
 /* ===== Tarifas por hora: general, por plan, por docente y por asignatura en un mes ===== */
 var NMTBUF=null;
@@ -10878,7 +11004,7 @@ function impactoTxt(plan,nNuevo){
 }
 function errMinCuat(plan,n){var mc=minCuatPlan(plan);return Math.ceil(n/4)<mc?"No se puede dejar «"+plan+"» en "+durTxt(n).split(" · ")[0]+": hay asignaturas, grupos o clases en el cuatrimestre "+mc+". Muévelas o quítalas primero.":""}
 async function guardaPlanes(){
-  savePlans();await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN});refreshTotals();rebuild();
+  savePlans();await DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN,elim:ELIM});refreshTotals();rebuild();
 }
 function abreCu(){
   if(!esAdminReal()){alert("Solo el Administrador puede cambiar los cuatrimestres de un plan.");return}
@@ -12761,13 +12887,13 @@ $("usL").onclick=async function(e){
   DBH.doc("config/plans").onSnapshot(function(d){
     if(d.exists&&d.data().plans){
       PL=JSON.parse(JSON.stringify(d.data().plans));
-      REN=JSON.parse(JSON.stringify(d.data().ren||{}));saveRen();
-      var falt=PL0.filter(function(x){return !PL.some(function(p){return p.k===x.k})&&!REN[x.k]});
-      if(falt.length){falt.forEach(function(x){PL.push(JSON.parse(JSON.stringify(x)))});if(BASEROL==="admin"&&ROL==="admin")DBH.doc("config/plans").set({plans:PL,extra:d.data().extra||EXTRA,cons:d.data().cons||CONSC,ren:REN}).catch(function(){})}
+      REN=JSON.parse(JSON.stringify(d.data().ren||{}));saveRen();ELIM=(d.data().elim||[]).slice();saveElim();
+      var falt=PL0.filter(function(x){return !PL.some(function(p){return p.k===x.k})&&!REN[x.k]&&ELIM.indexOf(x.k)<0});
+      if(falt.length){falt.forEach(function(x){PL.push(JSON.parse(JSON.stringify(x)))});if(BASEROL==="admin"&&ROL==="admin")DBH.doc("config/plans").set({plans:PL,extra:d.data().extra||EXTRA,cons:d.data().cons||CONSC,ren:REN,elim:ELIM}).catch(function(){})}
     }
     if(d.exists&&d.data().extra)EXTRA=JSON.parse(JSON.stringify(d.data().extra));
     if(d.exists&&d.data().cons)CONSC=JSON.parse(JSON.stringify(d.data().cons));
-    else if(BASEROL==="admin"&&ROL==="admin")DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN}).catch(function(){});
+    else if(BASEROL==="admin"&&ROL==="admin")DBH.doc("config/plans").set({plans:PL,extra:EXTRA,cons:CONSC,ren:REN,elim:ELIM}).catch(function(){});
     rebuild();
   },onErr);
   [["agenda",function(d){AGN=d;if($("dCal").open)calRender();calHomeS();if(APP&&APP.rol==="alumno"&&typeof renderPor==="function"&&MOD==="por")renderPor()}],["checadas",function(d){CHK=d;if($("dAP").open)renderAP();refrescaNominasAP()}],["asistpers",function(d){APC=d.cfg||{};if($("dAP").open&&APTAB!==3)renderAP();refrescaNominasAP()}],["asistencia",function(d){ASI=d;if($("dAs").open)asRender()}],["ciclos",function(d){CIC=d;if($("dCc").open)ccRender();if(typeof ntProgramar==="function")ntProgramar()}],["bajas",function(d){BAJ=d;if(MOD==="esc"&&ETAB==="B"&&!$("dBj").open)renderBj();var n=bjPend();if($("bjN")){$("bjN").hidden=!n;$("bjN").textContent=n}}],["atencion",function(d){ATN=d;if(MOD==="at"){renderAt();if($("dAxD").open)axDetalle()}}],["prospectos",function(d){PRO=d;if(MOD==="pr"&&PXTAB==="p"&&!$("dPx").open)prProspectos();if(typeof ntProgramar==="function")ntProgramar()}],["campanas",function(d){CMP=d;if(MOD==="pr"&&PXTAB==="c")prCampanas()}],["fiscal",function(d){FISC=d;if(typeof plPortal==="function"&&MOD==="por")plPortal()}],["facturas",function(d){FACT=d;if(MOD==="por")renderPor();if(MOD==="pagos"&&TAB==="fl"&&FLTAB==="f")flFacturas()}],["fichasins",function(d){FICH=d;if($("dFz").open)fzRender();if($("dFzL").open)fzLista();if(!$("inRes").hidden)inEstadoFirma()}],["contratos",function(d){HNR=d;if($("dHn").open)renderHnL()}],["avisos",function(d){AVI=d;if(MOD==="por")renderPor();if(typeof ntProgramar==="function")ntProgramar()}],["resguardos286",function(d){RGD=d;if(MOD==="a2"&&A2PAN==="C"&&!$("dRg").open&&!$("dRgE").open&&!$("dRgZ").open)renderRg()}],["resguardos",function(d){RSG=d;if(MOD==="esc"&&ETAB==="T"&&!$("dRs").open&&!$("dRsE").open)renderRes()}],["solicitudes",function(d){SOL=d;if(MOD==="por")renderPor();else if(MOD==="esc"&&ETAB==="S")renderSol();else if(MOD==="home")solBadge();else if(MOD==="esc")solBadge()}],["planeaciones",function(d){PLN=d;if($("dPn").open)renderPlEst();else if(MOD==="doc")renderDm();if(MOD==="home")renderPlBadge();if(MOD==="esc"&&ETAB==="D"&&!$("dRv").open)renderDoc()}],["docentes_docs",function(d){DXD=d}],["empleados",function(d){EMP=d}],["nomina_admin",function(d){NAD=d}],["nomina",function(d){NOM=d}],["acuerdo286",function(d){A2=d;if(MOD==="pagos"&&TAB==="a86"&&!$("dA86").open)renderA86();if($("dA86").open)a86Detalle()}],["justificantes",function(d){JUS=d}],["titulaciones",function(d){TIT_=d}],["criterios",function(d){CRIT=d}],["egresados",function(d){EGR=d}],["acuerdos",function(d){ACU=d}],["constancias",function(d){CONS=d}],["recargos",function(d){REC=d}],["practicas",function(d){PRC=d;if(MOD==="esc"&&ETAB==="O"&&!$("dPr").open)renderPrac();if(MOD==="por")renderPor()}],["libros",function(d){LIB=d;if(MOD==="esc"&&ETAB==="W"&&!$("dBl").open&&!$("dBp").open)renderBb();if(MOD==="por")renderPor()}],["prestamos",function(d){PRE=d;if(MOD==="esc"&&ETAB==="W"&&!$("dBl").open&&!$("dBp").open)renderBb();if(MOD==="por")renderPor()}],["inventario",function(d){INV=d;if(MOD==="esc"&&ETAB==="Z"&&!$("dIf").open)renderIv()}],["pagosquit",function(d){PQ=d;if(typeof SXTAB!=="undefined"&&SXTAB==="pag"&&MOD==="sp")pqRender()}],["reinscripciones",function(d){RQ=d;if(MOD==="dir")renderDir();if(MOD==="esc"&&ETAB==="Q"&&document.activeElement&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))renderRq()}],["comunicados",function(d){COM=d;if(MOD==="esc"&&ETAB==="M"&&document.activeElement&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName))renderCm(true)}],["comlec",function(d){if(MOD==="esc"&&ETAB==="M"){COMR=null;renderCm(true)}}],["quejas",function(d){BZQ=d;bzBadge();if(MOD==="esc"&&ETAB==="U"&&!$("dBzS").open)renderBz()}],["seguim",function(d){SEG=d;if(MOD==="esc"&&ETAB==="Y"&&!$("dSg").open)renderSeg()}],["grupos",function(d){Object.keys(d).forEach(function(k){if(d[k].turno)d[k]=Object.assign({},d[k],{turno:""})});GRP=d}],["catalogo",function(d){CATA=d}],["docentes",function(d){DOC=d}],["materias",function(d){Object.keys(d).forEach(function(k){if(!d[k].ev&&d[k].ev1)d[k]=Object.assign({},d[k],{ev:d[k].ev1});d[k]=Object.assign({id:k},d[k],{dias:["Sáb"]})});MAT=d}],["calif",function(d){Object.keys(d).forEach(function(k){d[k]=Object.assign({},d[k],{items:(d[k].items||[]).map(function(i){return i.cal==null&&i.e1!=null?Object.assign({},i,{cal:i.e1}):i})})});CAL=d}],["fotos",function(d){FOT=d}]].forEach(function(c){

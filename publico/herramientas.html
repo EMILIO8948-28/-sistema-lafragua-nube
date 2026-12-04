@@ -124,7 +124,7 @@ $("bZip").onclick=async function(){
       for(var i=0;i<items.length;i++){
         var it=items[i],ent=zip.file(it.archivo);if(!ent){fallos++;continue}
         var bl=await ent.async("blob"),ext=String(it.nombre||"").split(".").pop().toLowerCase();
-        var r=await fetch("/api/archivo/"+it.id,{method:"PUT",credentials:"same-origin",headers:Object.assign({"x-nombre":encodeURIComponent(it.nombre||"archivo"),"Content-Type":TIPOS[ext]||"application/octet-stream"},H),body:bl});
+        var r=await fetch("/api/archivo/"+it.id,{method:"PUT",credentials:"same-origin",headers:Object.assign({"x-nombre":encodeURIComponent(it.nombre||"archivo"),"Content-Type":TIPOS[ext]||"application/octet-stream"},(it.privado||/docentes_docs/.test(it.origen||""))?{"x-privado":"1"}:{},H),body:bl});
         if(r.ok)total++;else fallos++;
         if((total+fallos)%10===0)msg("mZip","Subiendo… "+(total+fallos),null);
       }

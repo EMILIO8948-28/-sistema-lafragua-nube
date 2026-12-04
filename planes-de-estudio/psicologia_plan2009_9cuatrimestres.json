@@ -1,0 +1,445 @@
+{
+ "app": "colegiaturas-universidad-lafragua",
+ "formato": 1,
+ "exportado": "2026-12-04T20:00:00.000Z",
+ "exportadoPor": "Carga del plan de estudios de Psicología 2009 (SEP) en 9 cuatrimestres",
+ "colecciones": {
+  "catalogo": {
+   "psicologia2009": {
+    "plan": "Psicología plan 2009",
+    "config": {
+     "n": 36,
+     "col": 1300,
+     "ins": 800,
+     "rein": 800,
+     "tit": 23000
+    },
+    "items": [
+     {
+      "id": "p09-pstps0101",
+      "cuat": 1,
+      "clave": "PSTPS0101",
+      "nom": "Teorías psicológicas",
+      "cred": 6.937,
+      "hrs": 111,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psdeo0102",
+      "cuat": 1,
+      "clave": "PSDEO0102",
+      "nom": "Deontología",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pstlr0103",
+      "cuat": 1,
+      "clave": "PSTLR0103",
+      "nom": "Taller de lectura y redacción",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psest0104",
+      "cuat": 1,
+      "clave": "PSEST0104",
+      "nom": "Estadística",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psmet0105",
+      "cuat": 1,
+      "clave": "PSMET0105",
+      "nom": "Metodología de la investigación",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psbbc0106",
+      "cuat": 2,
+      "clave": "PSBBC0106",
+      "nom": "Bases biológicas de la conducta",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psppb0207",
+      "cuat": 2,
+      "clave": "PSPPB0207",
+      "nom": "Procesos psicológicos básicos",
+      "cred": 6.937,
+      "hrs": 111,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pscoa0208",
+      "cuat": 2,
+      "clave": "PSCOA0208",
+      "nom": "Contabilidad aplicada",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psfup0209",
+      "cuat": 2,
+      "clave": "PSFUP0209",
+      "nom": "Fundamentos psicopedagógico",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psges0210",
+      "cuat": 2,
+      "clave": "PSGES0210",
+      "nom": "Género y sociedad",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psati0211",
+      "cuat": 3,
+      "clave": "PSATI0211",
+      "nom": "Aplicación de técnicas de información",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pstde0212",
+      "cuat": 3,
+      "clave": "PSTDE0212",
+      "nom": "Teoría del desarrollo",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pstep0313",
+      "cuat": 3,
+      "clave": "PSTEP0313",
+      "nom": "Teorías de la personalidad",
+      "cred": 6.937,
+      "hrs": 111,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspes0314",
+      "cuat": 3,
+      "clave": "PSPES0314",
+      "nom": "Planeación estratégica",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pstap0315",
+      "cuat": 3,
+      "clave": "PSTAP0315",
+      "nom": "Teoría de aprendizaje",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspme0316",
+      "cuat": 4,
+      "clave": "PSPME0316",
+      "nom": "Psicología de mexicano",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psdig0317",
+      "cuat": 4,
+      "clave": "PSDIG0317",
+      "nom": "Dinámica de grupos",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psine0318",
+      "cuat": 4,
+      "clave": "PSINE0318",
+      "nom": "Introducción a la neurociencia",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspra0419",
+      "cuat": 4,
+      "clave": "PSPRA0419",
+      "nom": "Problemas de aprendizaje",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psped0420",
+      "cuat": 4,
+      "clave": "PSPED0420",
+      "nom": "Psicología educativa",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pstte0421",
+      "cuat": 5,
+      "clave": "PSTTE0421",
+      "nom": "Teoría y técnica de la entrevista",
+      "cred": 6.937,
+      "hrs": 111,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psmep0422",
+      "cuat": 5,
+      "clave": "PSMEP0422",
+      "nom": "Metodología de estudios psicosociales",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspor0423",
+      "cuat": 5,
+      "clave": "PSPOR0423",
+      "nom": "Psicología de las organizaciones I",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psneu0424",
+      "cuat": 5,
+      "clave": "PSNEU0424",
+      "nom": "Neurociencia",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspae0525",
+      "cuat": 6,
+      "clave": "PSPAE0525",
+      "nom": "Proceso y aplicación de la entrevista",
+      "cred": 6.937,
+      "hrs": 111,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psoed0526",
+      "cuat": 6,
+      "clave": "PSOED0526",
+      "nom": "Orientación educativa",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psfop0527",
+      "cuat": 6,
+      "clave": "PSFOP0527",
+      "nom": "Función social del psicólogo",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspor0528",
+      "cuat": 6,
+      "clave": "PSPOR0528",
+      "nom": "Psicología de las organizaciones II",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psppm0529",
+      "cuat": 6,
+      "clave": "PSPPM0529",
+      "nom": "Problemas psicosociales en México",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pssee0530",
+      "cuat": 7,
+      "clave": "PSSEE0530",
+      "nom": "Sistemas de educación especial I",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psbps0631",
+      "cuat": 7,
+      "clave": "PSBPS0631",
+      "nom": "Bases de la psicoterapia",
+      "cred": 6.937,
+      "hrs": 111,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psbpl0632",
+      "cuat": 7,
+      "clave": "PSBPL0632",
+      "nom": "Bases sociales del pensamiento y lenguaje",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pscde0633",
+      "cuat": 7,
+      "clave": "PSCDE0633",
+      "nom": "Capacitación y desarrollo",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspso0634",
+      "cuat": 7,
+      "clave": "PSPSO0634",
+      "nom": "Psicología social",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psdig0635",
+      "cuat": 8,
+      "clave": "PSDIG0635",
+      "nom": "Didáctica general",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pssee0636",
+      "cuat": 8,
+      "clave": "PSSEE0636",
+      "nom": "Sistema de la educación especial II",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psneu0737",
+      "cuat": 8,
+      "clave": "PSNEU0737",
+      "nom": "Neurolingüística",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-psose0738",
+      "cuat": 8,
+      "clave": "PSOSE0738",
+      "nom": "Orientación sexual",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pscoe0739",
+      "cuat": 9,
+      "clave": "PSCOE0739",
+      "nom": "Consejo educacional",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspsi0740",
+      "cuat": 9,
+      "clave": "PSPSI0740",
+      "nom": "Psicometría",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pspcp0741",
+      "cuat": 9,
+      "clave": "PSPCP0741",
+      "nom": "Corrientes contemporáneas de la psicología social",
+      "cred": 6.937,
+      "hrs": 111,
+      "ct": 0,
+      "pdf": 0
+     },
+     {
+      "id": "p09-pssee0742",
+      "cuat": 9,
+      "clave": "PSSEE0742",
+      "nom": "Sistema de educación especial III",
+      "cred": 5.312,
+      "hrs": 85,
+      "ct": 0,
+      "pdf": 0
+     }
+    ]
+   }
+  }
+ },
+ "documentos": {},
+ "contenidos": {},
+ "archivos": []
+}

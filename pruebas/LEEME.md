@@ -34,6 +34,9 @@ Antes de las pruebas: copiar el repositorio a una carpeta temporal (`/tmp/nb`), 
 - `test_resguardo_externos.py` · títulos en resguardo de personas externas (no alumnos), acuse de entrega sin registro previo con escaneos del documento y del acta firmada, filtros, CSV y permisos (44).
 - `test_resguardo_docs.py` · varios documentos por registro de resguardo: título electrónico, certificado total y otros opcionales; alta, reemplazo, baja, acuses y permisos (26).
 - `test_pase_de_lista.py` · pase de lista del docente en celular: lista de asignaturas, marcas con un toque, guardado con el mismo formato, cola sin internet y envío al volver la conexión, permisos y atajo de la app instalada (34).
+- `test_psicologia_2009.py` · plan de Psicología 2009 (42 asignaturas en 9 cuatrimestres): estructura, seriación y carga real en la plataforma sin tocar el plan anterior (11).
+- `test_pasar_alumnos.py` · pasar varios alumnos de un plan a otro (usa el plan Psicología 2009 real): lista solo activos, equivalencias por nombre, motivo obligatorio, grupos, movimientos, calificaciones intactas, bloqueos y permisos (25).
+- `test_eliminar_plan.py` · eliminar un plan de estudios: se bloquea si tiene registros, confirmación por nombre, borra catálogo y contenidos, planes de fábrica no reaparecen y la lista de eliminados se conserva en otros guardados (21).
 - `test_resguardos_zip.py` · carga de escaneos de resguardo desde un ZIP: asignación por matrícula, nombre y palabra, reemplazo, registros nuevos y permisos (33).
 - `test_cert_resguardo.py` · certificados en resguardo de Acuerdo 286: registro, certificado ya cargado, entrega, acuses, ZIP, permisos del módulo y autorización para quitar (37).
 - `test_cobranza.py` · avisos de adeudo y bloqueo por falta de pago: cálculo de colegiaturas vencidas, tres avisos, abonos, bloqueo, mensaje al iniciar sesión, desbloqueo, pausas, exenciones y permisos (56). Usa un reloj simulado (`LF_RELOJ_ARCHIVO`).

@@ -541,6 +541,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
         <label>Fecha de evaluación<input id="mEv" type="date"></label>
         <label>Bloque del cuatrimestre<select id="mBl"><option value="">Por la fecha de evaluación</option><option value="1">1.er bloque (meses 1 y 2)</option><option value="2">2.º bloque (meses 3 y 4)</option></select></label>
         <label>Docente<select id="mDocSel"></select></label>
+        <label class="full">Grupo (opcional)<select id="mGr"></select><span class="hint" style="margin:2px 0 0">Si el plan y cuatrimestre tienen dos o más grupos con docente distinto, agrega la asignatura una vez por grupo y elige aquí a cuál pertenece. Sin elegir, la clase es para todos los grupos de ese plan y cuatrimestre.</span></label>
         <label class="full" hidden><div id="mDias"></div></label>
         <p class="hint" style="grid-column:1/-1;margin:0">Las clases se imparten los sábados.</p>
         <label>Hora de inicio<input id="mIni" type="time"></label>
@@ -4866,6 +4867,7 @@ var MPERSET=false;
 /* Choques de horario: mismo periodo y bloque, horas que se traslapan, y el mismo docente, la misma aula o el mismo grupo (plan y cuatrimestre) */
 function hMin(t){var m=/^(\d{1,2}):(\d{2})$/.exec(t||"");return m?(+m[1])*60+(+m[2]):null}
 function mismoGrupoMat(a,b){
+  if(a.grId&&b.grId&&a.grId!==b.grId&&GRP[a.grId]&&GRP[b.grId])return false;   /* dos grupos distintos del mismo plan y cuatrimestre */
   function pares(m){return [[m.plan,String(m.cuat)]].concat(fusDe(m).map(function(f){return [f.plan,String(f.cuat)]}))}
   var A=pares(a),B=pares(b);return A.some(function(x){return B.some(function(y){return x[0]===y[0]&&x[1]===y[1]})});
 }
@@ -4903,14 +4905,19 @@ function renderMat(){
   var L=Object.keys(MAT).map(function(k){return Object.assign({id:k},MAT[k])}).filter(function(m){return (!fp||m.per===fp)&&(!fl||m.plan===fl)})
     .sort(function(a,b){return po.indexOf(b.per)-po.indexOf(a.per)||String(a.plan).localeCompare(String(b.plan))||ordPlan(a,b)});
   $("mTb").innerHTML=L.length?L.map(function(m){var d=DOC[m.docId];
-    return '<tr><td>'+esc(m.per)+'</td><td>'+esc(m.plan)+' · cuat. '+m.cuat+'</td><td>'+esc(m.nom)+fusTexto(m)+'</td><td>'+esc(d?d.nombre:"Sin asignar")+'</td><td>'+esc(hor(m))+'</td><td style="white-space:normal"><input type="date" data-mev="'+m.id+'" value="'+attr(m.ev||"")+'" style="width:auto" aria-label="Fecha de evaluación" '+(ROL==="admin"?"":"disabled")+'>'+(m.ev?'<br><span class="hint">Calificaciones hasta el '+esc(fd(limCal(m)))+(m.prorroga&&m.prorroga>addDias(m.ev,PLAZO_CAL)?' (prórroga)':'')+(plazoVencido(m)?' · <b style="color:var(--bad)">plazo vencido</b>':'')+'</span>':'<br><span class="hint">Sin fecha: no se avisa al docente</span>')+(blDe(m)?'<br><span class="hint">'+blDe(m)+(blDe(m)===1?".er":".º")+' bloque'+(matCerrada(m)?' · 🔒':'')+'</span>':'')+(m.ev&&(plazoVencido(m)||m.prorroga)&&ROL==="admin"?'<br><button data-mpro="'+m.id+'">Prórroga…</button>':'')+'</td><td>'+esc(m.aula||"")+'</td><td><button data-mas="'+m.id+'">Asistencia'+(asNSes(m.id)?' ('+asNSes(m.id)+')':'')+'</button> <button data-mpl="'+m.id+'">Planeación'+(plFiles(m.id).length?' ('+plFiles(m.id).length+')':'')+'</button> <button class="need-admin" data-me="'+m.id+'">Editar</button> <button class="d need-admin" data-md="'+m.id+'">Quitar</button></td></tr>'}).join(""):vacio(8,"Aún no hay asignaturas cargadas.");
+    return '<tr><td>'+esc(m.per)+'</td><td>'+esc(m.plan)+' · cuat. '+m.cuat+'</td><td>'+esc(m.nom)+grTxt(m)+fusTexto(m)+'</td><td>'+esc(d?d.nombre:"Sin asignar")+'</td><td>'+esc(hor(m))+'</td><td style="white-space:normal"><input type="date" data-mev="'+m.id+'" value="'+attr(m.ev||"")+'" style="width:auto" aria-label="Fecha de evaluación" '+(ROL==="admin"?"":"disabled")+'>'+(m.ev?'<br><span class="hint">Calificaciones hasta el '+esc(fd(limCal(m)))+(m.prorroga&&m.prorroga>addDias(m.ev,PLAZO_CAL)?' (prórroga)':'')+(plazoVencido(m)?' · <b style="color:var(--bad)">plazo vencido</b>':'')+'</span>':'<br><span class="hint">Sin fecha: no se avisa al docente</span>')+(blDe(m)?'<br><span class="hint">'+blDe(m)+(blDe(m)===1?".er":".º")+' bloque'+(matCerrada(m)?' · 🔒':'')+'</span>':'')+(m.ev&&(plazoVencido(m)||m.prorroga)&&ROL==="admin"?'<br><button data-mpro="'+m.id+'">Prórroga…</button>':'')+'</td><td>'+esc(m.aula||"")+'</td><td><button data-mas="'+m.id+'">Asistencia'+(asNSes(m.id)?' ('+asNSes(m.id)+')':'')+'</button> <button data-mpl="'+m.id+'">Planeación'+(plFiles(m.id).length?' ('+plFiles(m.id).length+')':'')+'</button> <button class="need-admin" data-me="'+m.id+'">Editar</button> <button class="d need-admin" data-md="'+m.id+'">Quitar</button></td></tr>'}).join(""):vacio(8,"Aún no hay asignaturas cargadas.");
 }
 $("mFPer").onchange=$("mFPlan").onchange=renderMat;
 $("mTb").onchange=async function(e){
   var id=e.target.dataset&&e.target.dataset.mev;if(!id||ROL!=="admin")return;var m=MAT[id];if(!m)return;var f=e.target.value||"";
   try{var d=Object.assign({},m);if(f)d.ev=f;else d.ev="";await DBH.doc("materias/"+id).set(d);MAT[id]=d;renderMat()}catch(er){dberr(er);renderMat()}
 };
-function limpiaMat(){EDM=null;["mNomI","mAula","mIni","mFin"].forEach(function(i){$(i).value=""});$("mCuat").value="1";$("mBl").value="";$("mEv").value="";$("mFus").checked=false;$("mFusW").hidden=true;$("mAdd").textContent="Agregar al calendario"}
+function mGrOpts(sel){
+  var pl=$("mPlan").value,per=$("mPer").value,cu=parseInt($("mCuat").value,10)||1,L=gruposPlan(pl,per,cu),ant=sel===undefined?$("mGr").value:sel;
+  $("mGr").innerHTML='<option value="">Todos los grupos de este plan y cuatrimestre</option>'+L.map(function(g){return '<option value="'+attr(g.id)+'">Grupo '+esc(g.num)+' · '+alumnosGr(g).length+' alumnos</option>'}).join("");
+  $("mGr").value=L.some(function(g){return g.id===ant})?ant:"";
+}
+function limpiaMat(){EDM=null;$("mGr").value="";["mNomI","mAula","mIni","mFin"].forEach(function(i){$(i).value=""});$("mCuat").value="1";$("mBl").value="";$("mEv").value="";$("mFus").checked=false;$("mFusW").hidden=true;$("mAdd").textContent="Agregar al calendario"}
 $("mAdd").onclick=async function(){
   if(ROL!=="admin")return;
   var nom=$("mNomI").value.trim(),ini=$("mIni").value,fin=$("mFin").value,per=$("mPer").value,plan=$("mPlan").value,doc=$("mDocSel").value;
@@ -4922,6 +4929,7 @@ $("mAdd").onclick=async function(){
   var fu=fusDesdeForm(id,per,plan,nom);if(fu.error){alert(fu.error);return}
   var d={per:per,plan:plan,cuat:parseInt($("mCuat").value,10)||1,nom:nom,docId:doc,dias:dias,ini:ini,fin:fin,aula:$("mAula").value.trim(),ev:$("mEv").value||""};
   if(MAT[id]&&MAT[id].prorroga)d.prorroga=MAT[id].prorroga;
+  if($("mGr").value&&GRP[$("mGr").value])d.grId=$("mGr").value;
   if(fu.fus.length)d.fus=fu.fus;
   var bl=parseInt($("mBl").value,10);if(bl===1||bl===2)d.bl=bl;
   try{await DBH.doc("materias/"+id).set(d);MAT[id]=d;limpiaMat();renderMat()}catch(e){dberr(e)}
@@ -4986,7 +4994,7 @@ function calDatos(per,plan){
   var lista=Object.keys(pares).map(function(k){return pares[k]}).sort(function(a,b){var i=orden.indexOf(a.plan),j=orden.indexOf(b.plan);return (i<0?99:i)-(j<0?99:j)||String(a.plan).localeCompare(String(b.plan))||a.cuat-b.cuat});
   var porGrupo=lista.map(function(p){
     var g=gs.filter(function(x){return x.plan===p.plan&&x.cuat===p.cuat}).sort(function(a,b){return String(a.num).localeCompare(String(b.num))});
-    var mm=ms.map(function(m){var mp=matParaPlan(m,p.plan);return mp&&mp.cuat===p.cuat?{m:m,nom:mp.nom}:null}).filter(Boolean).sort(function(a,b){return (blDe(a.m)||9)-(blDe(b.m)||9)||String(a.m.ini||"99").localeCompare(String(b.m.ini||"99"))||String(a.nom).localeCompare(String(b.nom))});
+    var mm=ms.map(function(m){var mp=matParaPlan(m,p.plan);return mp&&mp.cuat===p.cuat?{m:m,nom:mp.nom+((m.grId&&GRP[m.grId]&&m.plan===p.plan)?" (grupo "+GRP[m.grId].num+")":"")}:null}).filter(Boolean).sort(function(a,b){return (blDe(a.m)||9)-(blDe(b.m)||9)||String(a.m.ini||"99").localeCompare(String(b.m.ini||"99"))||String(a.nom).localeCompare(String(b.nom))});
     return {plan:p.plan,cuat:p.cuat,grupos:g,mats:mm,alumnos:g.reduce(function(a,x){return a+((x.alumnos||[]).length)},0)};
   });
   var docs={};
@@ -5072,7 +5080,7 @@ $("mTb").onclick=async function(e){
   if(t.mpl){abrePl(t.mpl);return}
   if(t.mas){abreAs(t.mas);return}
   if(t.mpro){var mp=MAT[t.mpro];if(ROL!=="admin"||!mp)return;var f=prompt("Los docentes podrán capturar calificaciones de «"+mp.nom+"» hasta esta fecha (AAAA-MM-DD). Déjala vacía para quitar la prórroga.",mp.prorroga||addDias(today(),PLAZO_CAL));if(f===null)return;f=f.trim();if(f&&!/^\d{4}-\d{2}-\d{2}$/.test(f)){alert("Escribe la fecha como AAAA-MM-DD.");return}try{var dp=Object.assign({},mp);if(f)dp.prorroga=f;else delete dp.prorroga;await DBH.doc("materias/"+t.mpro).set(dp);MAT[t.mpro]=dp;renderMat()}catch(er){dberr(er)}return}
-  if(t.me){var m=MAT[t.me];EDM=t.me;$("mPer").value=m.per;$("mPlan").value=m.plan;$("mCuat").value=m.cuat;$("mNomI").value=m.nom;$("mDocSel").value=m.docId||"";$("mIni").value=m.ini;$("mFin").value=m.fin;$("mAula").value=m.aula||"";$("mBl").value=m.bl||"";$("mEv").value=m.ev||"";
+  if(t.me){var m=MAT[t.me];EDM=t.me;$("mPer").value=m.per;$("mPlan").value=m.plan;$("mCuat").value=m.cuat;$("mNomI").value=m.nom;$("mDocSel").value=m.docId||"";$("mIni").value=m.ini;$("mFin").value=m.fin;$("mAula").value=m.aula||"";$("mBl").value=m.bl||"";$("mEv").value=m.ev||"";mGrOpts(m.grId||"");
     fusEditar(m);$("mAdd").textContent="Guardar cambios"}
   if(t.md&&ROL==="admin"&&confirm("¿Quitar "+MAT[t.md].nom+" del calendario? Las calificaciones ya capturadas se conservan en el historial.")){
     try{await DBH.doc("materias/"+t.md).delete();delete MAT[t.md];renderMat()}catch(er){dberr(er)}
@@ -5085,7 +5093,7 @@ function renderCal(){
   var po=periodos(),gs=Object.keys(GRP).map(function(k){return Object.assign({id:k},GRP[k])}).sort(function(a,b){return po.indexOf(b.per)-po.indexOf(a.per)||String(a.plan).localeCompare(String(b.plan))||a.cuat-b.cuat||String(a.num).localeCompare(String(b.num))});
   setOpts($("kGr"),'<option value="">'+(gs.length?"Elige un grupo":"Primero crea un grupo en la pestaña Grupos")+'</option>'+gs.map(function(g){return '<option value="'+g.id+'">'+esc("Grupo "+g.num+" · "+g.plan+" · "+g.per+" · cuat. "+g.cuat)+'</option>'}).join(""));
   var g=GRP[$("kGr").value];
-  var ms=g?Object.keys(MAT).map(function(k){return Object.assign({id:k},MAT[k])}).filter(function(m){var mp=matParaPlan(m,g.plan);return mp&&m.per===g.per&&mp.cuat===g.cuat}).sort(function(a,b){return String(matParaPlan(a,g.plan).nom).localeCompare(String(matParaPlan(b,g.plan).nom))}):[];
+  var ms=g?Object.keys(MAT).map(function(k){return Object.assign({id:k},MAT[k])}).filter(function(m){var mp=matParaPlan(m,g.plan);return mp&&m.per===g.per&&mp.cuat===g.cuat&&matGrOk(m,g)}).sort(function(a,b){return String(matParaPlan(a,g.plan).nom).localeCompare(String(matParaPlan(b,g.plan).nom))}):[];
   setOpts($("kMat"),'<option value="">'+(g?(ms.length?"Elige una asignatura":"Este grupo no tiene asignaturas en el calendario"):"Primero elige un grupo")+'</option>'+ms.map(function(m){return '<option value="'+m.id+'">'+esc(matParaPlan(m,g.plan).nom)+(fusDe(m).length?' (fusionada)':'')+'</option>'}).join(""));
   var mid=$("kMat").value,m=MAT[mid];
   var al=g?(g.alumnos||[]).map(function(id){return S.find(function(s){return s.id===id})}).filter(Boolean).sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre))}):[];
@@ -5212,9 +5220,9 @@ $("pExp").onclick=function(){
 function fillDl(){
   $("mNomL").innerHTML=catItems($("mPlan").value).slice().sort(function(a,b){return ordPlan(a,b)}).map(function(x){return '<option value="'+attr(x.nom)+'">Cuatrimestre '+x.cuat+'</option>'}).join("");
 }
-$("mPlan").onchange=fillDl;
-$("mNomI").oninput=function(){var n=nz(this.value),x=catItems($("mPlan").value).find(function(i){return nz(i.nom)===n});if(x)$("mCuat").value=x.cuat};
-var _renderMat=renderMat;renderMat=function(){_renderMat();fillDl()};
+$("mPlan").onchange=function(){fillDl();mGrOpts()};$("mPer").onchange=$("mCuat").onchange=$("mCuat").oninput=function(){mGrOpts()};
+$("mNomI").oninput=function(){var n=nz(this.value),x=catItems($("mPlan").value).find(function(i){return nz(i.nom)===n});if(x){$("mCuat").value=x.cuat;mGrOpts()}};
+var _renderMat=renderMat;renderMat=function(){_renderMat();fillDl();mGrOpts()};
 /* ===== Contenido de la asignatura: texto y PDF ===== */
 var CTID=null,CTPLAN="",CTDOC={},ASSETS=null;
 async function openCt(id,planOpt){
@@ -9151,7 +9159,7 @@ function renderPor(){
   if(EVDM===null&&!EVDBUSY)evdCarga();
   var g=grupoReciente(s.id),eg=EGR[s.id]&&!EGR[s.id].revertido;
   var datos=[["Matrícula",s.mat],["Plan de estudios",planDe(s)],["Ingreso",s.ingreso?"septiembre de "+s.ingreso:""],["Grupo",g?g.num+" · cuatrimestre "+g.cuat+" · "+g.per:"Aún sin grupo asignado"],["Estado",eg?"Egresado":"Alumno activo"]];
-  var mats=g?Object.keys(MAT).map(function(k){return MAT[k]}).filter(function(m){var mp=matParaPlan(m,g.plan);return mp&&m.per===g.per&&mp.cuat===g.cuat}).sort(function(a,b){return String((matParaPlan(a,g.plan)||a).nom).localeCompare(String((matParaPlan(b,g.plan)||b).nom))}):[];
+  var mats=g?Object.keys(MAT).map(function(k){return MAT[k]}).filter(function(m){var mp=matParaPlan(m,g.plan);return mp&&m.per===g.per&&mp.cuat===g.cuat&&matGrOk(m,g)}).sort(function(a,b){return String((matParaPlan(a,g.plan)||a).nom).localeCompare(String((matParaPlan(b,g.plan)||b).nom))}):[];
   var ps=perDe(s.id).slice().reverse(),per=$("poPer")&&$("poPer").value&&ps.indexOf($("poPer").value)>-1?$("poPer").value:(ps[0]||"");
   var pagos=(s.pagos||[]).slice().sort(function(a,b){return String(b.fecha).localeCompare(String(a.fecha))||String(b.folio).localeCompare(String(a.folio))}),A=alloc(s);
   var h='<p class="sub">Hola, <b>'+esc(s.nombre)+'</b>. Aquí puedes consultar tu información académica y el registro de tus pagos.</p>'+
@@ -9991,7 +9999,9 @@ function verJust(num,code){
 var GRPV={};
 function fusDe(m){return (m&&Array.isArray(m.fus))?m.fus:[]}
 function matParaPlan(m,plan){if(m.plan===plan)return {nom:m.nom,cuat:m.cuat};var f=fusDe(m).find(function(x){return x.plan===plan});return f?{nom:f.nom,cuat:f.cuat}:null}
-function gruposDeMat(m){var L=gruposPlan(m.plan,m.per,m.cuat);fusDe(m).forEach(function(f){gruposPlan(f.plan,m.per,f.cuat).forEach(function(g){L.push(g)})});return L}
+function matGrOk(m,g){return !m.grId||!GRP[m.grId]||g.fusion||m.plan!==g.plan||m.grId===g.id}
+function grTxt(m){var g=m.grId&&GRP[m.grId];return g?' <span class="tag parcial">Grupo '+esc(g.num)+'</span>':""}
+function gruposDeMat(m){var L=gruposPlan(m.plan,m.per,m.cuat);if(m.grId&&GRP[m.grId]&&L.some(function(g){return g.id===m.grId}))L=L.filter(function(g){return g.id===m.grId});fusDe(m).forEach(function(f){gruposPlan(f.plan,m.per,f.cuat).forEach(function(g){L.push(g)})});return L}
 function grupoFusion(m){
   var gs=gruposDeMat(m),al=[];gs.forEach(function(g){(g.alumnos||[]).forEach(function(id){if(al.indexOf(id)<0)al.push(id)})});
   var v={id:"F:"+m.id,num:gs.map(function(g){return g.num}).join(" + "),alumnos:al,plan:m.plan,per:m.per,cuat:m.cuat,fusion:true,planes:[m.plan].concat(fusDe(m).map(function(f){return f.plan})),mid:m.id};
@@ -12190,7 +12200,7 @@ function bloquesPorCerrar(){
   });
   return out;
 }
-function ofertasGrupo(g){return Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===g.per&&((m.plan===g.plan&&m.cuat===g.cuat)||fusDe(m).some(function(f){return f.plan===g.plan&&f.cuat===g.cuat}))})}
+function ofertasGrupo(g){return Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===g.per&&matGrOk(m,g)&&((m.plan===g.plan&&m.cuat===g.cuat)||fusDe(m).some(function(f){return f.plan===g.plan&&f.cuat===g.cuat}))})}
 function ccCalcula(per,pol){
   var gs=Object.keys(GRP).map(function(k){return Object.assign({id:k},GRP[k])}).filter(function(g){return g.per===per}).sort(function(a,b){return String(a.plan).localeCompare(String(b.plan))||a.cuat-b.cuat||String(a.num).localeCompare(String(b.num))});
   var sig=sigPer(per),out=[],tot={alumnos:0,pasan:0,adeudo:0,repiten:0,terminan:0,sinCal:0,yaAsignados:0};

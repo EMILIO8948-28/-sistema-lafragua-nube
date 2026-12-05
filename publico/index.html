@@ -5693,18 +5693,24 @@ function pdfOk(f){
   if(f.size>20*1024*1024)return "El PDF pesa más de 20 MB.";
   return "";
 }
+function docOk(f){
+  if(!f)return "Elige un archivo.";
+  if(!(/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type||"")||/\.(pdf|jpe?g|png)$/i.test(f.name||"")))return "El archivo debe ser un PDF o una imagen (JPG o PNG).";
+  if(f.size>20*1024*1024)return "El archivo pesa más de 20 MB.";
+  return "";
+}
 function kb(n){return Math.max(1,Math.round(n/1024))+" KB"}
 function renderInDocs(){
   $("inDocs").innerHTML=DOCS_INS.map(function(x){
-    return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:1/-1"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);min-width:240px"><input type="checkbox" data-k="'+x.k+'" style="width:auto"> '+esc(x.n)+'</label><input type="file" accept="application/pdf,.pdf" data-kf="'+x.k+'" style="max-width:260px"><span class="hint" data-ks="'+x.k+'"></span></div>';
+    return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;grid-column:1/-1"><label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);min-width:240px"><input type="checkbox" data-k="'+x.k+'" style="width:auto"> '+esc(x.n)+'</label><input type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-kf="'+x.k+'" style="max-width:260px"><span class="hint" data-ks="'+x.k+'"></span></div>';
   }).join("");
 }
 $("inDocs").onchange=async function(e){
   var t=e.target;if(!t||t.type!=="file")return;
   var k=t.dataset.kf,f=t.files&&t.files[0],lab=$("inDocs").querySelector('[data-ks="'+k+'"]');
   if(!f){delete INDOCS[k];if(lab)lab.textContent="";return}
-  var er=pdfOk(f);
-  if(!er&&!(await assetsLib()))er="Para cargar PDF tu cuenta de claude.ai necesita el nivel Editor.";
+  var er=docOk(f);
+  if(!er&&!(await assetsLib()))er="Para cargar archivos tu cuenta de claude.ai necesita el nivel Editor.";
   if(er){alert(er);t.value="";delete INDOCS[k];if(lab)lab.textContent="";return}
   INDOCS[k]=f;if(lab)lab.textContent=f.name+" · "+kb(f.size);
   var cb=$("inDocs").querySelector('input[data-k="'+k+'"]');if(cb)cb.checked=true;
@@ -5716,8 +5722,8 @@ function renderDocsPf(sid){
   $("pfDocs").innerHTML='<h2 style="margin-top:16px">Documentos entregados</h2>'+DOCS_INS.map(function(x){
     var p=dp[x.k],ok=ent.indexOf(x.n)>-1||!!p;
     return '<div class="pay"><span>'+(ok?'<span class="tag pagado">Entregado</span> ':'<span class="tag sin">Pendiente</span> ')+esc(x.n)+(p?' <small>'+esc(p.name)+(p.size?' · '+kb(p.size):'')+'</small>':'')+'</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+
-      (p?'<a href="/_blob/'+attr(p.id)+'" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--surface);font-weight:500">Ver PDF</a><button data-pd="'+x.k+'">Descargar</button><button class="d need-admin" data-pq="'+x.k+'">Quitar PDF</button>':'')+
-      '<input class="need-admin" type="file" accept="application/pdf,.pdf" data-pu="'+x.k+'" style="max-width:220px"></span></div>';
+      (p?'<a href="/_blob/'+attr(p.id)+'" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--surface);font-weight:500">Ver archivo</a><button data-pd="'+x.k+'">Descargar</button><button class="d need-admin" data-pq="'+x.k+'">Quitar PDF</button>':'')+
+      '<input class="need-admin" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-pu="'+x.k+'" style="max-width:220px"></span></div>';
   }).join("");
 }
 async function guardaDocs(sid,dpdf,docs){
@@ -5727,20 +5733,20 @@ async function guardaDocs(sid,dpdf,docs){
 $("pfDocs").onchange=async function(e){
   var t=e.target,k=t&&t.dataset&&t.dataset.pu;if(!k||ROL!=="admin")return;
   var f=t.files&&t.files[0],s=S.find(function(x){return x.id===ALID}),x=DOCS_INS.find(function(d){return d.k===k});if(!f||!s)return;
-  var er=pdfOk(f);if(!er&&!(await assetsLib()))er="Para cargar PDF tu cuenta de claude.ai necesita el nivel Editor.";
+  var er=docOk(f);if(!er&&!(await assetsLib()))er="Para cargar archivos tu cuenta de claude.ai necesita el nivel Editor.";
   if(er){alert(er);t.value="";return}
   try{
     var r=await ASSETS.upload(f),old=(s.dpdf||{})[k],dp=Object.assign({},s.dpdf||{}),docs=(s.docs||[]).slice();
     dp[k]={id:r.id,name:f.name,size:r.sizeBytes||f.size};if(docs.indexOf(x.n)<0)docs.push(x.n);
     await guardaDocs(s.id,dp,docs);
     if(old&&old.id)ASSETS.delete(old.id).catch(function(){});
-  }catch(e2){alert("No se pudo subir el PDF: "+((e2&&(e2.code||e2.message))||"error"))}
+  }catch(e2){alert("No se pudo subir el archivo: "+((e2&&(e2.code||e2.message))||"error"))}
 };
 $("pfDocs").onclick=async function(e){
   var t=e.target.dataset||{},s=S.find(function(x){return x.id===ALID});if(!s)return;
   if(t.pd){var p=(s.dpdf||{})[t.pd];if(!p)return;
     try{var r=await fetch("/_blob/"+p.id);if(!r.ok)throw new Error("x");await saveFile(p.name,await r.blob())}catch(er){window.open("/_blob/"+p.id,"_blank")}}
-  if(t.pq&&ROL==="admin"&&confirm("¿Quitar este PDF? El documento seguirá marcado como entregado.")){
+  if(t.pq&&ROL==="admin"&&confirm("¿Quitar este archivo? El documento seguirá marcado como entregado.")){
     var dp=Object.assign({},s.dpdf||{}),old=dp[t.pq];delete dp[t.pq];
     try{await guardaDocs(s.id,dp,s.docs||[]);if(old&&old.id&&(await assetsLib()))ASSETS.delete(old.id).catch(function(){})}catch(er2){dberr(er2)}
   }

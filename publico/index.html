@@ -5784,10 +5784,20 @@ async function fotoCred(file,auto){
   return {d:c.toDataURL("image/jpeg",0.88),nota:nota,auto:!!(r&&r.ok)};
 }
 var ALF=null,INF=null;
+function esImagenArch(n,tp){return /^image\/(jpeg|png)$/.test(tp||"")||/\.(jpe?g|png)$/i.test(n||"")}
+async function fotoPerfilDesde(sid,file,preguntar){
+  /* guarda file como fotografía del perfil y de la credencial (ajustada); si ya hay una, pregunta antes de reemplazarla */
+  if(ROL!=="admin")return false;
+  if(preguntar&&FOT[sid]&&FOT[sid].d&&!confirm("Este alumno ya tiene fotografía en su perfil. ¿Reemplazarla con esta imagen? (también cambia la de su credencial)"))return false;
+  var r=await fotoCred(file,true);
+  await DBH.doc("fotos/"+sid).set({d:r.d});FOT[sid]={d:r.d};
+  return r;
+}
 function fcAplica(file,auto,img,msg,guarda){
   msg.textContent="Procesando fotografía…";
   return fotoCred(file,auto).then(function(r){guarda(r.d);img.src=r.d;img.style.visibility="visible";msg.textContent=r.nota}).catch(function(){msg.textContent="";alert("No se pudo leer la imagen.")});
 }
+function pfMsg(t){var e=$("pfDMsg");if(e)e.textContent=t}
 function kb(n){return Math.max(1,Math.round(n/1024))+" KB"}
 function renderInDocs(){
   $("inDocs").innerHTML=DOCS_INS.map(function(x){
@@ -5802,16 +5812,17 @@ $("inDocs").onchange=async function(e){
   if(!er&&!(await assetsLib()))er="Para cargar archivos tu cuenta de claude.ai necesita el nivel Editor.";
   if(er){alert(er);t.value="";delete INDOCS[k];if(lab)lab.textContent="";return}
   INDOCS[k]=f;if(lab)lab.textContent=f.name+" · "+kb(f.size);
+  if(k==="fotos"&&esImagenArch(f.name,f.type)&&!INFOTO){INF=f;fcAplica(f,$("inAuto").checked,$("inImg"),$("inFMsg"),function(d){INFOTO=d})}
   var cb=$("inDocs").querySelector('input[data-k="'+k+'"]');if(cb)cb.checked=true;
 };
 /* Documentos en la ficha del alumno: ver, descargar, subir o quitar el PDF */
 function renderDocsPf(sid){
   var s=S.find(function(x){return x.id===sid});if(!s)return;
   var ent=s.docs||[],dp=s.dpdf||{};
-  $("pfDocs").innerHTML='<h2 style="margin-top:16px">Documentos entregados</h2>'+DOCS_INS.map(function(x){
+  $("pfDocs").innerHTML='<h2 style="margin-top:16px">Documentos entregados</h2><p class="hint" id="pfDMsg" style="min-height:1.3em;color:var(--ok)"></p>'+DOCS_INS.map(function(x){
     var p=dp[x.k],ok=ent.indexOf(x.n)>-1||!!p;
     return '<div class="pay"><span>'+(ok?'<span class="tag pagado">Entregado</span> ':'<span class="tag sin">Pendiente</span> ')+esc(x.n)+(p?' <small>'+esc(p.name)+(p.size?' · '+kb(p.size):'')+'</small>':'')+'</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+
-      (p?'<a href="/_blob/'+attr(p.id)+'" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--surface);font-weight:500">Ver archivo</a><button data-pd="'+x.k+'">Descargar</button><button class="d need-admin" data-pq="'+x.k+'">Quitar PDF</button>':'')+
+      (p?'<a href="/_blob/'+attr(p.id)+'" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:inherit;background:var(--surface);font-weight:500">Ver archivo</a><button data-pd="'+x.k+'">Descargar</button>'+(x.k==="fotos"&&esImagenArch(p.name)?'<button class="need-admin" data-pp="1">Usar como foto del perfil</button>':'')+'<button class="d need-admin" data-pq="'+x.k+'">Quitar PDF</button>':'')+
       '<input class="need-admin" type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" data-pu="'+x.k+'" style="max-width:220px"></span></div>';
   }).join("");
 }
@@ -5829,10 +5840,18 @@ $("pfDocs").onchange=async function(e){
     dp[k]={id:r.id,name:f.name,size:r.sizeBytes||f.size};if(docs.indexOf(x.n)<0)docs.push(x.n);
     await guardaDocs(s.id,dp,docs);
     if(old&&old.id)ASSETS.delete(old.id).catch(function(){});
+    if(k==="fotos"&&esImagenArch(f.name,f.type)){
+      try{var rf=await fotoPerfilDesde(s.id,f,true);if(rf){openPf(s.id);pfMsg("La imagen también quedó como fotografía del perfil y de la credencial.")}}catch(e3){alert("La imagen se guardó como documento, pero no se pudo usar como foto del perfil.")}
+    }
   }catch(e2){alert("No se pudo subir el archivo: "+((e2&&(e2.code||e2.message))||"error"))}
 };
 $("pfDocs").onclick=async function(e){
   var t=e.target.dataset||{},s=S.find(function(x){return x.id===ALID});if(!s)return;
+  if(t.pp){var q=(s.dpdf||{}).fotos;if(!q)return;
+    try{var rr=await fetch("/_blob/"+q.id);if(!rr.ok)throw new Error("x");var bl=await rr.blob(),ar=new File([bl],q.name||"foto.jpg",{type:bl.type||"image/jpeg"});
+      var rf2=await fotoPerfilDesde(s.id,ar,true);if(rf2){openPf(s.id);pfMsg("Listo: esa imagen quedó como fotografía del perfil y de la credencial.")}}
+    catch(e4){alert("No se pudo usar la imagen como foto del perfil.")}
+    return}
   if(t.pd){var p=(s.dpdf||{})[t.pd];if(!p)return;
     try{var r=await fetch("/_blob/"+p.id);if(!r.ok)throw new Error("x");await saveFile(p.name,await r.blob())}catch(er){window.open("/_blob/"+p.id,"_blank")}}
   if(t.pq&&ROL==="admin"&&confirm("¿Quitar este archivo? El documento seguirá marcado como entregado.")){

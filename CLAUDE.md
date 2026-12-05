@@ -382,3 +382,9 @@ Recibos, constancias y credenciales llevan un QR con una liga a la plataforma: `
 
 ## Documentos del proceso en Titulaciones por experiencia laboral (`TDOCS`)
 Todos los grados piden INE, acta de nacimiento y CURP. Preparatoria: + certificado de secundaria y fotografía digital. Licenciatura: + certificado de preparatoria y fotografía título. Maestría: + título, certificado y **cédula profesional de licenciatura** (`ced_lic`) y fotografía título. Doctorado: + título, certificado y **cédula profesional de maestría** (`ced_mae`). Los trámites ya existentes conservan lo cargado; lo nuevo aparece como «Falta». Prueba: `pruebas/test_titulacion_docs.py` (22).
+
+## Foto del perfil desde "Documentos entregados" (act-9)
+- Causa del reporte "no carga la foto en el perfil": la imagen subida en Documentos entregados > "Fotografías tamaño infantil" solo se guardaba como documento (`s.dpdf.fotos`), no en `fotos/<id>` (`FOT`), que es lo que muestra `foto()` en perfil, lista y credencial.
+- `fotoPerfilDesde(sid,file,preguntar)`: ajusta con `fotoCred` y guarda en `fotos/<id>` + `FOT`; si ya había foto pregunta antes de reemplazar. `esImagenArch(nombre,tipo)`.
+- Ficha del alumno: al subir una imagen en el renglón "fotos" también queda como foto del perfil/credencial (aviso en `#pfDMsg` vía `pfMsg`); botón "Usar como foto del perfil" (`data-pp`) para documentos ya subidos. Inscripción: la imagen del renglón "fotos" rellena `INFOTO` si no hay otra.
+- Prueba: pruebas/test_foto_perfil.py (13).

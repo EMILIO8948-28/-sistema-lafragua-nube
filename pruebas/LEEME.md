@@ -88,3 +88,5 @@ Antes de las pruebas: copiar el repositorio a una carpeta temporal (`/tmp/nb`), 
 - `test_docente_choques_llave.py` · resultados de la evaluación para el docente (mínimo de 3 respuestas, anonimato), choques de horario y llave `evdoc.key` en el respaldo y su restauración (27).
 
 Regla: ninguna actualización se sube a producción sin que estas pruebas pasen (salvo que el cambio no toque lo que prueban).
+
+- test_foto_perfil.py (13): editar alumno existente y subir foto, perfil muestra la imagen (también tras recargar), imagen en Documentos entregados > Fotografías crea la foto del perfil ajustada 300x396, botón "Usar como foto del perfil".

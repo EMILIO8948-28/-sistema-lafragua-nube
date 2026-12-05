@@ -2853,7 +2853,24 @@ function saveFile(name,data){
     return d.save({filename:name,data:data})
   }).catch(function(e){if(!e||e.code!=="declined")alert("No se pudo guardar el archivo: "+((e&&(e.message||e.code))||""))})
 }
-function pdfLib(){var J=window.jspdf;if(!J)alert("No se pudo cargar el generador de PDF. Revisa tu conexión a internet.");return J}
+function pdfLib(sinMarca){
+  var J=window.jspdf;if(!J){alert("No se pudo cargar el generador de PDF. Revisa tu conexión a internet.");return J}
+  if(sinMarca||!J.jsPDF)return J;
+  /* Todos los PDF de tamaño carta/A4 salen con la marca de agua de la universidad (en cada página). */
+  var O=J.jsPDF,o={};for(var k in J)o[k]=J[k];
+  o.jsPDF=function(){var d=new (Function.prototype.bind.apply(O,[null].concat([].slice.call(arguments))))();return marcaDoc(d)};
+  return o;
+}
+function marcaDoc(d){
+  try{
+    var ps=d.internal.pageSize;
+    if(!ps||(ps.getWidth()<150))return d;   /* tickets (80 mm) y similares: sin marca */
+    marcaAgua(d);
+    var ap=d.addPage;
+    if(typeof ap==="function")d.addPage=function(){var r=ap.apply(d,arguments);marcaAgua(d);return r};
+  }catch(e){}
+  return d;
+}
 function recRows(s,g){
   var i=s.pagos.indexOf(g),sc={};for(var k in s)sc[k]=s[k];sc.pagos=s.pagos.slice(0,i+1);
   var P=prog(sc);
@@ -5751,16 +5768,17 @@ $("nTb").onclick=async function(e){
 /* Marca de agua: el logotipo de la escuela, centrado y transparente, detrás del texto */
 function marcaAgua(d){
   try{
-    var w=130,hh=w/LOGO_R;
+    var ps=d.internal.pageSize,PW=ps.getWidth(),PH=ps.getHeight();
+    var w=Math.min(130,Math.min(PW,PH)*0.62),hh=w/LOGO_R;
     d.setGState(new d.GState({opacity:0.1}));
-    d.addImage(LOGO_C,"PNG",(210-w)/2,(297-hh)/2,w,hh);
+    d.addImage(LOGO_C,"PNG",(PW-w)/2,(PH-hh)/2,w,hh);
     d.setGState(new d.GState({opacity:1}));
   }catch(e){}
 }
 function tipoC(x){return x.tipo||(x.prom!=null?"promedio":"simple")}
 function constanciaPDF(x){
   var J=pdfLib();if(!J)return;
-  var d=new J.jsPDF({unit:"mm",format:"a4"});marcaAgua(d);
+  var d=new J.jsPDF({unit:"mm",format:"a4"});
   var conProm=tipoC(x)==="promedio"&&x.prom!=null;
   var y=titulo(d,"Constancia de estudios"+(conProm?" con promedio":""));
   var f=x.sexo==="Femenino",m=x.sexo==="Masculino";
@@ -7213,7 +7231,7 @@ function credReverso(d,x0,y0,s,vig,b){
 }
 /* Modos: "tarjeta" = una por página en CR80 exacto (54 x 85.6 mm); "sangrado" = con 3 mm de sangrado (60 x 91.6 mm), para imprimir en PVC y recortar; "hoja" = carta, 9 por hoja, para pruebas en papel */
 async function credencialesPDF(L,vig,modo,nom){
-  var J=pdfLib();if(!J||!L.length)return;
+  var J=pdfLib(true);if(!J||!L.length)return;
   await fotosRect(L);
   var W=54,H=85.6;
   if(modo==="tarjeta"||modo==="sangrado"){
@@ -9204,7 +9222,7 @@ $("aaCrear").onclick=function(){accesosAlumnos(aaObjetivo())};
 $("aaUno").onclick=function(e){var id=e.target.dataset&&e.target.dataset.uno;if(!id)return;var s=S.find(function(x){return x.id===id});if(s)accesosAlumnos([s])};
 $("aaCsv").onclick=function(){saveFile("accesos_alumnos.csv","\uFEFFalumno,matricula,usuario,contrasena\r\n"+AANEW.map(function(a){return [a.nombre,a.mat,a.u,a.p].map(csvq).join(",")}).join("\r\n")+"\r\n")};
 function hojasAccesoPDF(lista,archivo){
-  var J=pdfLib();if(!J||!lista.length)return;
+  var J=pdfLib(true);if(!J||!lista.length)return;
   var d=new J.jsPDF({unit:"mm",format:"a4"}),W=90,H=52,n=0;
   lista.forEach(function(a,i){
     var k=i%10;if(i>0&&k===0)d.addPage();

@@ -2085,6 +2085,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
      <div class="bar" style="margin:6px 0"><button id="bmTodos">Seleccionar todos</button><button id="bmSin">Solo los que no tienen calificaciones</button><button id="bmNinguno">Ninguno</button></div>
      <div class="wrap" style="max-height:34vh;overflow:auto"><table style="min-width:520px"><thead><tr><th></th><th>Matrícula</th><th>Alumno</th><th class="n">Calificaciones</th><th class="n">Ya aprobadas en el plan nuevo</th></tr></thead><tbody id="bmB"></tbody></table></div>
      <div class="row"><label>Grupo del plan nuevo (opcional)<select id="bmGr"></select></label><label>Motivo del cambio<input id="bmMot" maxlength="300" value="Cambio al plan de estudios nuevo"></label></div>
+     <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0"><input type="checkbox" id="bmCal" style="margin-top:3px"> <span>Pasar también sus <b>calificaciones y constancias</b> al plan nuevo (se conservan las materias y calificaciones tal cual; solo cambia el plan al que pertenecen). Márcalo si vas a <b>eliminar el plan de origen</b>: mientras tenga calificaciones guardadas con su nombre, no se puede eliminar.</span></label>
      <p class="hint" id="bmRes" style="font-weight:600;color:var(--ink)"></p>
      <p class="hint" id="bmMsg" style="min-height:1.4em"></p>
      <div class="bar" style="justify-content:flex-end;margin:0"><button id="bmCan">Cancelar</button><button class="p" id="bmOk" disabled>Pasar alumnos</button></div>
@@ -10930,7 +10931,7 @@ function abreBm(){
   $("bmOri").innerHTML=op;$("bmDes").innerHTML=op;
   var a=$("pPlan").value;if(PL.some(function(p){return p.k===a}))$("bmOri").value=a;
   var o=PL.find(function(p){return p.k!==$("bmOri").value&&nz(p.k).indexOf(nz($("bmOri").value))===0});$("bmDes").value=o?o.k:(PL.find(function(p){return p.k!==$("bmOri").value})||PL[0]).k;
-  BMSEL={};$("bmMsg").textContent="";$("bmMot").value="Cambio al plan de estudios nuevo";$("bmCan").disabled=false;bmPinta();$("dBm").showModal();
+  BMSEL={};$("bmMsg").textContent="";$("bmCal").checked=false;$("bmMot").value="Cambio al plan de estudios nuevo";$("bmCan").disabled=false;bmPinta();$("dBm").showModal();
 }
 $("pMov").onclick=abreBm;$("bmCan").onclick=function(){$("dBm").close()};
 $("bmOri").onchange=function(){BMSEL={};bmPinta()};$("bmDes").onchange=bmPinta;$("bmMot").oninput=bmResumen;
@@ -10943,11 +10944,19 @@ $("bmOk").onclick=async function(){
   if(!esAdminReal())return;
   var o=$("bmOri").value,d=$("bmDes").value,e=bmValida();if(e){say(e,true);return}
   var ids=Object.keys(BMSEL).filter(function(k){return BMSEL[k]&&ST[k]&&planDe(ST[k])===o});if(!ids.length)return;
-  if(!confirm("¿Pasar "+ids.length+" alumnos de «"+o+"» a «"+d+"»?\n\nSu historial y calificaciones se conservan; sus cargos se recalculan con las tarifas del plan nuevo. Conviene tener un respaldo reciente."))return;
+  if(!confirm("¿Pasar "+ids.length+" alumnos de «"+o+"» a «"+d+"»?\n\nSu historial y calificaciones se conservan"+($("bmCal").checked?" (y pasan al plan nuevo)":"")+"; sus cargos se recalculan con las tarifas del plan nuevo. Conviene tener un respaldo reciente."))return;
   $("bmOk").disabled=true;$("bmCan").disabled=true;var hecho=0,fallas=[];
   for(var i=0;i<ids.length;i++){
     var s=ST[ids[i]],r=await cbApi("POST","/api/alumnos/mover",{sid:ids[i],tipo:"plan",plan:d,grupo:$("bmGr").value,motivo:$("bmMot").value.trim()});
-    if(r.ok)hecho++;else fallas.push(s.nombre+": "+((r.j&&r.j.error)||"error"));
+    if(r.ok){
+      hecho++;
+      if($("bmCal").checked){
+        try{
+          var id2=ids[i],rl=function(dt,col,mp){var x=mp[id2];if(x&&(x.items||[]).some(function(a){return a.plan===o})){var ni=x.items.map(function(a){return a.plan===o?Object.assign({},a,{plan:d}):a});return DBH.doc(col+"/"+id2).update({items:ni}).then(function(){mp[id2]=Object.assign({},x,{items:ni})})}};
+          await rl(0,"calif",CAL);await rl(0,"constancias",CONS);
+        }catch(e2){fallas.push(s.nombre+": se cambió de plan, pero no se pudieron pasar sus calificaciones")}
+      }
+    }else fallas.push(s.nombre+": "+((r.j&&r.j.error)||"error"));
     say("Pasando alumnos… "+(i+1)+" de "+ids.length);
   }
   BMSEL={};

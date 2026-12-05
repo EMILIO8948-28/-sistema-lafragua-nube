@@ -925,7 +925,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
     <p class="hint">Registra a un alumno de nuevo ingreso. Se da de alta en Control escolar y en Finanzas, se asigna a su grupo y se registra el pago de inscripción.</p>
     <h2>Datos del alumno</h2>
     <div class="row">
-      <label class="full">Fotografía<span style="display:flex;gap:10px;align-items:center"><img id="inImg" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:var(--bg);border:1px solid var(--line);visibility:hidden"><input id="inFoto" type="file" accept="image/*"></span></label>
+      <label class="full">Fotografía<span style="display:flex;gap:10px;align-items:center"><img id="inImg" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:var(--bg);border:1px solid var(--line);visibility:hidden"><input id="inFoto" type="file" accept="image/*"></span><span class="hint" style="display:flex;flex-direction:column;gap:3px"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input id="inAuto" type="checkbox" checked style="width:auto"> Ajustar para la credencial: centrar el rostro, recortar y poner fondo claro</label><span id="inFMsg"></span></span></label>
       <label>Matrícula (sugerida, editable)<input id="inMat"></label>
       <label>Fecha de inscripción<input id="inFec" type="date"></label>
       <label class="full">Nombre completo<input id="inNom"></label>
@@ -1437,7 +1437,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
 <dialog id="dAl" style="width:min(560px,94vw)">
   <h2 id="alT">Nuevo alumno</h2>
   <div class="row">
-    <label class="full">Fotografía<span style="display:flex;gap:10px;align-items:center"><img id="alImg" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:var(--bg);border:1px solid var(--line);visibility:hidden"><input id="alFoto" type="file" accept="image/*"></span></label>
+    <label class="full">Fotografía<span style="display:flex;gap:10px;align-items:center"><img id="alImg" alt="" style="width:72px;height:90px;object-fit:cover;border-radius:8px;background:var(--bg);border:1px solid var(--line);visibility:hidden"><input id="alFoto" type="file" accept="image/*"></span><span class="hint" style="display:flex;flex-direction:column;gap:3px"><label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input id="alAuto" type="checkbox" checked style="width:auto"> Ajustar para la credencial: centrar el rostro, recortar y poner fondo claro</label><span id="alFMsg"></span></span></label>
     <label>Matrícula<input id="alMat"></label>
     <label>Sexo<select id="alSex"><option value="">Selecciona</option><option>Femenino</option><option>Masculino</option></select></label>
     <label class="full">Nombre completo<input id="alNom"></label>
@@ -4797,7 +4797,7 @@ function openPf(id){
 $("pfCls").onclick=function(){$("dPf").close()};
 $("pfEd").onclick=function(){$("dPf").close();abrirAlumno(ALID)};
 function abrirAlumno(id){
-  var s=id?S.find(function(x){return x.id===id}):null;ALID=id;ALFOTO=null;
+  var s=id?S.find(function(x){return x.id===id}):null;ALID=id;ALFOTO=null;ALF=null;$("alFMsg").textContent="";
   $("alT").textContent=s?"Editar alumno":"Nuevo alumno";
   $("alPlan").innerHTML=PL.map(function(p){return '<option>'+esc(p.k)+'</option>'}).join("");
   $("alMat").value=s?s.mat:"";$("alNom").value=s?s.nombre:"";$("alSex").value=s?(s.sexo||""):"";$("alEdad").value=s?(s.edad||""):"";
@@ -4809,9 +4809,10 @@ $("aNew").onclick=function(){if(ROL==="admin")abrirAlumno(null)};
 $("bNew").onclick=function(){if(ROL==="admin")abrirAlumno(null)};
 $("alCan").onclick=function(){$("dAl").close()};
 $("alFoto").onchange=function(){
-  var f=this.files[0];if(!f)return;
-  fotoRedim(f).then(function(d){ALFOTO=d;$("alImg").src=d;$("alImg").style.visibility="visible"}).catch(function(){alert("No se pudo leer la imagen.")});
+  var f=this.files[0];if(!f)return;ALF=f;
+  fcAplica(f,$("alAuto").checked,$("alImg"),$("alFMsg"),function(d){ALFOTO=d});
 };
+$("alAuto").onchange=function(){if(ALF)fcAplica(ALF,this.checked,$("alImg"),$("alFMsg"),function(d){ALFOTO=d})};
 $("alOk").onclick=async function(){
   if(ROL!=="admin")return;
   var mat=$("alMat").value.trim(),nom=$("alNom").value.trim();
@@ -5560,7 +5561,7 @@ function inPlanCambio(){
   $("inMsg").textContent=ins>0?"":"El costo de inscripción de este plan está en $0. Captúralo en Finanzas > Costos y planes para registrar el pago.";
 }
 function inReset(){
-  INFOTO=null;INMAT=false;INLAST=null;
+  INFOTO=null;INF=null;$("inFMsg").textContent="";INMAT=false;INLAST=null;
   ["inMat","inNom","inEdad","inTel","inMail","inDom","inProc","inTut","inTutTel","inRef"].forEach(function(i){$(i).value=""});
   $("inSex").value="";$("inVia").value="";$("inAsNom").value="";$("inAsTel").value="";viaCambio();$("inFec").value=today();$("inIng").value=cicloAct();$("inMet").value="Efectivo";$("inFoto").value="";$("inImg").src="";$("inImg").style.visibility="hidden";
   $("inPlan").innerHTML=PL.map(function(p){return '<option>'+esc(p.k)+'</option>'}).join("");
@@ -5573,9 +5574,10 @@ $("inPlan").onchange=inPlanCambio;
 $("inIng").oninput=function(){if(!INMAT)$("inMat").value=sugMat()};
 $("inMat").oninput=function(){INMAT=true};
 $("inFoto").onchange=function(){
-  var f=this.files[0];if(!f)return;
-  fotoRedim(f).then(function(d){INFOTO=d;$("inImg").src=d;$("inImg").style.visibility="visible"}).catch(function(){alert("No se pudo leer la imagen.")});
+  var f=this.files[0];if(!f)return;INF=f;
+  fcAplica(f,$("inAuto").checked,$("inImg"),$("inFMsg"),function(d){INFOTO=d});
 };
+$("inAuto").onchange=function(){if(INF)fcAplica(INF,this.checked,$("inImg"),$("inFMsg"),function(d){INFOTO=d})};
 $("inLimpia").onclick=inReset;$("inNueva").onclick=inReset;
 $("inOk").onclick=async function(){
   if(ROL!=="admin"||!DBH)return;
@@ -5698,6 +5700,93 @@ function docOk(f){
   if(!(/^(application\/pdf|image\/jpeg|image\/png)$/.test(f.type||"")||/\.(pdf|jpe?g|png)$/i.test(f.name||"")))return "El archivo debe ser un PDF o una imagen (JPG o PNG).";
   if(f.size>20*1024*1024)return "El archivo pesa más de 20 MB.";
   return "";
+}
+/* ===== Fotografía para la credencial: detecta al alumno, centra el rostro, recorta (20 x 26.4 mm) y pone fondo claro ===== */
+var FC_CLARO=[243,245,248],FC_W=300,FC_H=396;
+function fcCargaImg(file){
+  return new Promise(function(res,rej){
+    var r=new FileReader();
+    r.onload=function(){var im=new Image();im.onload=function(){res(im)};im.onerror=rej;im.src=r.result};
+    r.onerror=rej;r.readAsDataURL(file);
+  });
+}
+function fcCubre(im,x0,y0,cw,ch,fondo){            /* dibuja la región (x0,y0,cw,ch) de im en un lienzo FC_W x FC_H sobre el fondo claro */
+  var c=document.createElement("canvas");c.width=FC_W;c.height=FC_H;var g=c.getContext("2d");
+  g.fillStyle="rgb("+fondo.join(",")+")";g.fillRect(0,0,FC_W,FC_H);
+  var k=FC_W/cw,sx=Math.max(0,x0),sy=Math.max(0,y0),ex=Math.min(im.width,x0+cw),ey=Math.min(im.height,y0+ch);
+  if(ex>sx&&ey>sy)g.drawImage(im,sx,sy,ex-sx,ey-sy,(sx-x0)*k,(sy-y0)*k,(ex-sx)*k,(ey-sy)*k);
+  return c;
+}
+function fcAnaliza(im){
+  /* Devuelve {ok, motivo, canvas (procesada), caja} a partir de un lienzo reducido (máx. 360 px) */
+  var k=Math.min(1,360/Math.max(im.width,im.height)),W=Math.max(8,Math.round(im.width*k)),H=Math.max(8,Math.round(im.height*k));
+  var c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");g.drawImage(im,0,0,W,H);
+  var D=g.getImageData(0,0,W,H),px=D.data,i,x,y;
+  /* fondo esperado en cada fila: interpolación entre el borde izquierdo y el derecho (cubre degradados de luz) */
+  var L=new Array(H),Rr=new Array(H),m=Math.max(2,Math.round(W*0.02)),desv=0,nd=0;
+  function prom(x0,y0,x1,y1){var r=0,gg=0,b=0,n=0,xx,yy;for(yy=y0;yy<y1;yy++)for(xx=x0;xx<x1;xx++){i=(yy*W+xx)*4;r+=px[i];gg+=px[i+1];b+=px[i+2];n++}return n?[r/n,gg/n,b/n]:[0,0,0]}
+  for(y=0;y<H;y++){var ya=Math.max(0,y-2),yb=Math.min(H,y+3);L[y]=prom(0,ya,m,yb);Rr[y]=prom(W-m,ya,W,yb)}
+  function bg(x,y){var t=x/(W-1),yc=Math.min(y,Math.floor(H*0.5)),a=L[yc],b=Rr[yc];return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+  function dist(x,y){var b=bg(x,y),j=(y*W+x)*4,dr=px[j]-b[0],dg=px[j+1]-b[1],db=px[j+2]-b[2];return Math.sqrt(dr*dr+dg*dg+db*db)}
+  /* ¿el borde es uniforme? (si no, es un fondo con objetos y no se cambia) */
+  for(y=0;y<H*0.5;y+=2){desv+=Math.abs(L[y][0]-Rr[y][0])+Math.abs(L[y][1]-Rr[y][1])+Math.abs(L[y][2]-Rr[y][2]);nd++}
+  var difLR=desv/nd/3,rug=0,nr=0;
+  for(x=0;x<W;x+=2){var j0=(1*W+x)*4,j1=(0*W+x)*4;rug+=Math.abs(px[j0]-px[j1])+Math.abs(px[j0+1]-px[j1+1]);nr++}
+  var UMB=42,fondo=new Uint8Array(W*H),cola=[],q=0;
+  function sem(x,y){var p=y*W+x;if(!fondo[p]&&dist(x,y)<UMB){fondo[p]=1;cola.push(p)}}
+  for(x=0;x<W;x++){sem(x,0)}for(y=0;y<Math.round(H*0.6);y++){sem(0,y);sem(W-1,y)}
+  while(q<cola.length){var p=cola[q++],px_=p%W,py=(p-px_)/W;
+    if(px_>0)sem(px_-1,py);if(px_<W-1)sem(px_+1,py);if(py>0)sem(px_,py-1);if(py<H-1)sem(px_,py+1)}
+  /* primer plano = lo que no es fondo; nos quedamos con el componente más grande que toca la parte baja o el centro */
+  var etq=new Int32Array(W*H),mejor=0,mejorN=0,nEt=0,pila;
+  for(i=0;i<W*H;i++){if(fondo[i]||etq[i])continue;nEt++;pila=[i];etq[i]=nEt;var n=0;
+    while(pila.length){var p2=pila.pop(),x2=p2%W,y2=(p2-x2)/W;n++;
+      if(x2>0&&!fondo[p2-1]&&!etq[p2-1]){etq[p2-1]=nEt;pila.push(p2-1)}
+      if(x2<W-1&&!fondo[p2+1]&&!etq[p2+1]){etq[p2+1]=nEt;pila.push(p2+1)}
+      if(y2>0&&!fondo[p2-W]&&!etq[p2-W]){etq[p2-W]=nEt;pila.push(p2-W)}
+      if(y2<H-1&&!fondo[p2+W]&&!etq[p2+W]){etq[p2+W]=nEt;pila.push(p2+W)}}
+    if(n>mejorN){mejorN=n;mejor=nEt}}
+  var frac=mejorN/(W*H),x0=W,x1=-1,y0=H,y1=-1;
+  if(mejor){for(y=0;y<H;y++)for(x=0;x<W;x++)if(etq[y*W+x]===mejor){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+  var bh=y1-y0+1,bw=x1-x0+1;
+  var ok=mejor&&frac>0.08&&frac<0.85&&bh>H*0.4&&difLR<40&&rug/nr<60;
+  if(!ok)return {ok:false,motivo:(difLR>=40||rug/nr>=60)?"El fondo no es uniforme.":"No se distinguió bien a la persona del fondo.",W:W,H:H};
+  /* ancho de la cabeza: mediana del ancho del primer plano en la franja 8-22 % de la altura de la persona */
+  var anchos=[],cent=[];
+  for(y=Math.round(y0+bh*0.08);y<=Math.round(y0+bh*0.22)&&y<H;y++){var a=W,b2=-1;for(x=0;x<W;x++)if(etq[y*W+x]===mejor){if(x<a)a=x;if(x>b2)b2=x}if(b2>=a){anchos.push(b2-a+1);cent.push((a+b2)/2)}}
+  if(!anchos.length)return {ok:false,motivo:"No se pudo ubicar la cabeza.",W:W,H:H};
+  anchos.sort(function(a,b){return a-b});cent.sort(function(a,b){return a-b});
+  var hw=anchos[anchos.length>>1],cx=cent[cent.length>>1];
+  /* máscara suave: 1 = persona, 0 = fondo (se difumina el borde 2 px) */
+  var A=new Float32Array(W*H);for(i=0;i<W*H;i++)A[i]=fondo[i]?0:1;
+  for(var pasada=0;pasada<2;pasada++){var B=new Float32Array(W*H);
+    for(y=0;y<H;y++)for(x=0;x<W;x++){var s=0,nn=0,dx,dy;for(dy=-1;dy<=1;dy++)for(dx=-1;dx<=1;dx++){var xx=x+dx,yy=y+dy;if(xx>=0&&xx<W&&yy>=0&&yy<H){s+=A[yy*W+xx];nn++}}B[y*W+x]=s/nn}
+    A=B}
+  var cl=FC_CLARO;
+  for(i=0;i<W*H;i++){var a=A[i],j=i*4;px[j]=Math.round(px[j]*a+cl[0]*(1-a));px[j+1]=Math.round(px[j+1]*a+cl[1]*(1-a));px[j+2]=Math.round(px[j+2]*a+cl[2]*(1-a))}
+  g.putImageData(D,0,0);
+  return {ok:true,canvas:c,W:W,H:H,hw:hw,cx:cx,top:y0,caja:{x0:x0,x1:x1,y0:y0,y1:y1}};
+}
+async function fotoCred(file,auto){
+  /* Devuelve {d: JPEG data URL de 300 x 396, nota: texto para el usuario, auto: true si se ajustó} */
+  var im=await fcCargaImg(file),r=auto?fcAnaliza(im):null,c,nota="";
+  if(r&&r.ok){
+    var cw=r.hw/0.5,chh=cw*FC_H/FC_W;                         /* la cabeza ocupa ~50 % del ancho */
+    var x0=r.cx-cw/2,y0=r.top-chh*0.12;                         /* margen superior ~12 % */
+    c=fcCubre(r.canvas,Math.round(x0),Math.round(y0),Math.round(cw),Math.round(chh),FC_CLARO);
+    nota="Se centró el rostro, se recortó y se puso fondo claro. Revisa la vista previa.";
+  }else{
+    var k=Math.min(im.width/FC_W,im.height/FC_H),cw2=FC_W*k,ch2=FC_H*k,sx=(im.width-cw2)/2,sy=Math.max(0,(im.height-ch2)*0.15);
+    c=fcCubre(im,Math.round(sx),Math.round(sy),Math.round(cw2),Math.round(ch2),FC_CLARO);
+    nota=auto?(r.motivo+" Solo se recortó al centro, sin cambiar el fondo; si no queda bien, toma la foto frente a una pared lisa.") :"Sin ajustes: solo se redujo la imagen.";
+    if(!auto){c=document.createElement("canvas");var kk=Math.min(1,260/Math.max(im.width,im.height));c.width=Math.round(im.width*kk);c.height=Math.round(im.height*kk);c.getContext("2d").drawImage(im,0,0,c.width,c.height)}
+  }
+  return {d:c.toDataURL("image/jpeg",0.88),nota:nota,auto:!!(r&&r.ok)};
+}
+var ALF=null,INF=null;
+function fcAplica(file,auto,img,msg,guarda){
+  msg.textContent="Procesando fotografía…";
+  return fotoCred(file,auto).then(function(r){guarda(r.d);img.src=r.d;img.style.visibility="visible";msg.textContent=r.nota}).catch(function(){msg.textContent="";alert("No se pudo leer la imagen.")});
 }
 function kb(n){return Math.max(1,Math.round(n/1024))+" KB"}
 function renderInDocs(){

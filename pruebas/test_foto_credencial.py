@@ -52,7 +52,7 @@ with sync_playwright() as pw:
     m=r['m'];pl=m['piel']
     ok('centrada_se_ajusta_en_automatico',r['auto'] is True and r['jpeg'])
     ok('sale_en_proporcion_de_credencial_300x396',m['w']==300 and m['h']==396)
-    ok('las_cuatro_esquinas_quedan_con_fondo_claro',all(claro(c) for c in m['esq']))
+    ok('el_fondo_no_se_modifica_ni_se_aclara',not any(claro(c) for c in m['esq']) and abs(m['esq'][0][0]-140)<=22 and abs(m['esq'][1][2]-205)<=22 and 'no se modifica' in r['nota'])
     ok('el_rostro_se_conserva',pl['n']>3000)
     cx=(pl['minx']+pl['maxx'])/2/300
     ok('el_rostro_queda_centrado',0.44<=cx<=0.56)
@@ -62,13 +62,13 @@ with sync_playwright() as pw:
     r=pg.evaluate("(async function(){var f=await genFoto({cx:0.72,esc:0.7});var o=await fotoCred(f,true);return {auto:o.auto,m:await medidas(o.d)}})()")
     pl=r['m']['piel'];cx=(pl['minx']+pl['maxx'])/2/300
     ok('descentrada_tambien_se_centra',r['auto'] is True and 0.42<=cx<=0.58)
-    ok('pequena_se_acerca_hasta_llenar_el_encuadre',0.28<=(pl['maxx']-pl['minx'])/300<=0.62 and all(claro(c) for c in r['m']['esq']))
+    ok('pequena_se_acerca_hasta_llenar_el_encuadre',0.28<=(pl['maxx']-pl['minx'])/300<=0.62)
     # 3) foto horizontal (celular de lado)
     r=pg.evaluate("(async function(){var f=await genFoto({w:1200,h:800,esc:0.8});var o=await fotoCred(f,true);return {auto:o.auto,m:await medidas(o.d)}})()")
     ok('foto_horizontal_tambien_sale_vertical_300x396',r['m']['w']==300 and r['m']['h']==396)
-    # 4) fondo con objetos: no se toca el fondo, solo recorte al centro
+    # 4) fondo con objetos: se avisa; si se encuentra el rostro se recorta, y el fondo solo se cambia cuando es confiable
     r=pg.evaluate("(async function(){var f=await genFoto({sucio:true});var o=await fotoCred(f,true);return {auto:o.auto,nota:o.nota,m:await medidas(o.d)}})()")
-    ok('fondo_con_objetos_no_se_modifica_y_avisa',r['auto'] is False and 'fondo' in r['nota'].lower() and r['m']['w']==300 and r['m']['h']==396)
+    print('nota sucio:',r['nota'][:120]);ok('fondo_con_objetos_avisa_y_sale_300x396',('fondo' in r['nota'].lower() and 'no se modifica' in r['nota']) and r['m']['w']==300 and r['m']['h']==396)
     # 5) sin ajuste: solo reduce
     r=pg.evaluate("(async function(){var f=await genFoto({w:1000,h:1300});var o=await fotoCred(f,false);return {auto:o.auto,nota:o.nota,m:await medidas(o.d)}})()")
     ok('sin_ajuste_solo_reduce_conservando_proporcion',r['auto'] is False and max(r['m']['w'],r['m']['h'])<=260 and abs(r['m']['w']/r['m']['h']-1000/1300)<0.02)
@@ -80,11 +80,11 @@ with sync_playwright() as pw:
     open('/tmp/fi/retrato.png','wb').write(base64.b64decode(data))
     pg.evaluate("ir('esc');abrirAlumno(null);0");pg.wait_for_selector('#dAl[open]')
     ok('la_casilla_de_ajuste_viene_marcada',pg.is_checked('#alAuto'))
-    pg.set_input_files('#alFoto','/tmp/fi/retrato.png');W(pg,"document.getElementById('alFMsg').textContent.indexOf('fondo claro')>-1")
+    pg.set_input_files('#alFoto','/tmp/fi/retrato.png');W(pg,"document.getElementById('alFMsg').textContent.indexOf('recortó')>-1")
     ok('muestra_vista_previa_y_mensaje',pg.evaluate("document.getElementById('alImg').src.indexOf('data:image/jpeg')===0")and pg.is_visible('#alImg'))
     d1=pg.evaluate("ALFOTO.length");pg.uncheck('#alAuto');W(pg,"document.getElementById('alFMsg').textContent.indexOf('Sin ajustes')>-1")
     ok('desmarcar_la_casilla_vuelve_a_la_foto_original',pg.evaluate("ALFOTO.length")!=d1)
-    pg.check('#alAuto');W(pg,"document.getElementById('alFMsg').textContent.indexOf('fondo claro')>-1")
+    pg.check('#alAuto');W(pg,"document.getElementById('alFMsg').textContent.indexOf('recortó')>-1")
     pg.fill('#alMat','F900') if pg.locator('#alMat').count() else None
     pg.fill('#alNom','Fer Retrato');pg.select_option('#alPlan','Derecho')
     pg.click('#alOk');time.sleep(1.5)
@@ -95,7 +95,7 @@ with sync_playwright() as pw:
     ok('la_foto_guardada_es_300x396',m['w']==300 and m['h']==396)
     # 7) inscripcion
     pg.evaluate("ir('ins');inShow();0")
-    pg.set_input_files('#inFoto','/tmp/fi/retrato.png');W(pg,"INFOTO&&document.getElementById('inFMsg').textContent.indexOf('fondo claro')>-1")
+    pg.set_input_files('#inFoto','/tmp/fi/retrato.png');W(pg,"INFOTO&&document.getElementById('inFMsg').textContent.indexOf('recortó')>-1")
     ok('inscripcion_tambien_ajusta_la_foto',pg.evaluate("INFOTO.indexOf('data:image/jpeg')===0"))
     ok('sin_identificadores_repetidos',pg.evaluate("(function(){var c={},d=[];document.querySelectorAll('[id]').forEach(function(e){c[e.id]=(c[e.id]||0)+1});for(var k in c)if(c[k]>1)d.push(k);return d})()")==[])
     ok('sin_errores_js',len(errs)==0)

@@ -80,7 +80,7 @@ with sync_playwright() as pw:
     blob=json.dumps([d['data'] for d in docs],ensure_ascii=False)
     ok('las_respuestas_no_llevan_alumno',not any(k in blob for k in ['s1','s2','s3','Ana','Beto','Carla','1001','1002','1003','"sid"','"alumno"','"u"','abcd']))
     ok('ids_son_hash_de_32_hex',all(re.fullmatch(r'[0-9a-f]{32}',d['id']) for d in docs) and len(set(d['id'] for d in docs))==4)
-    ok('campos_guardados',set(docs[0]['data'].keys())=={'mid','docId','per','plan','cuat','nom','fecha','r','g','fort','mej','com'})
+    ok('campos_guardados',set(docs[0]['data'].keys())=={'mid','docId','per','plan','cuat','nom','fecha','r','g','fort','mej','com','enc','ab'})
     ok('texto_largo_se_recorta_a_1000',max(len(d['data']['fort']) for d in docs)==1000)
     kf=DD+'/evdoc.key';ok('clave_del_servidor_existe_y_es_privada',os.path.exists(kf) and re.fullmatch(r'[0-9a-f]{64}',open(kf).read().strip()) and oct(os.stat(kf).st_mode)[-3:]=='600')
     ok('alumno_no_lee_las_respuestas',A1.request.get(B+'/api/col/evdoc').json()['docs']==[] and A1.request.get(B+'/api/doc/evdoc/'+docs[0]['id']).json().get('exists') is False)

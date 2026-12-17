@@ -1320,11 +1320,18 @@ async function api(req, res, partes) {
         }
         return responde(res, 403, { error: 'No permitido.' });
       }
+      const edE = rol === 'admin' || nivel(s, 'escolar') === 'editar';
+      if (m === 'POST' && (a === 'encuesta' || a === 'encuesta-borrar')) {
+        if (!edE) return responde(res, 403, { error: 'Solo Control escolar con permiso de edición.' });
+        const c = await leeJSON(req, 60000);
+        if (a === 'encuesta') { const n = EVD.guardaEnc(c); audita(s.u, req, (c.id ? 'Editó' : 'Creó') + ' la encuesta de evaluación docente «' + n.nombre + '» (' + n.per + ', ' + n.estado + ')'); return responde(res, 200, { ok: true, enc: n }); }
+        const r0 = EVD.borraEnc(c.id); audita(s.u, req, 'Eliminó una encuesta de evaluación docente'); return responde(res, 200, r0);
+      }
       if (m === 'POST') return responde(res, 403, { error: 'Solo los alumnos evalúan a sus docentes.' });
       if (rol === 'docente' && m === 'GET' && a === 'docente') return s.doc ? responde(res, 200, EVD.paraDocente(s.doc)) : responde(res, 403, { error: 'Tu usuario no está ligado a un docente.' });
       const ed = rol === 'admin' || nivel(s, 'escolar') === 'editar', ver = ed || nivel(s, 'escolar') !== 'none';
       if (!ver) return responde(res, 403, { error: 'No tienes permiso.' });
-      if (m === 'GET' && a === 'resultados') return responde(res, 200, { cfg: EVD.cfg(), respuestas: EVD.resultados() });
+      if (m === 'GET' && a === 'resultados') return responde(res, 200, { cfg: EVD.cfg(), respuestas: EVD.resultados(), encuestas: EVD.encuestas(), plantilla: EVD.plantilla() });
       if (m === 'GET' && a === 'config') return responde(res, 200, EVD.cfg());
       if (m === 'PUT' && a === 'config') { if (!ed) return responde(res, 403, { error: 'Solo Control escolar con permiso de edición.' }); const c = EVD.guardaCfg(await leeJSON(req, 500)); audita(s.u, req, 'Cambió la configuración de la evaluación docente'); return responde(res, 200, Object.assign({ ok: true }, c)); }
       return responde(res, 404, { error: 'No encontrado' });

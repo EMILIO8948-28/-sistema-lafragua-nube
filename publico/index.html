@@ -247,7 +247,11 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
 <div id="eV" hidden>
   <p class="hint">Resultados de la evaluación que los alumnos hacen a sus docentes después de la evaluación de cada asignatura. Es <b>anónima</b>: aquí nunca aparece quién respondió.</p>
   <div class="bar"><select id="evPer" aria-label="Periodo"></select><select id="evDoc" aria-label="Docente"></select><input id="evBus" class="grow" type="search" placeholder="Buscar docente o asignatura" aria-label="Buscar"><button id="evRef">Actualizar</button><button id="evCsv">Exportar CSV</button></div>
-  <details style="margin:0 0 10px"><summary style="cursor:pointer;font-weight:600">Ajustes de la evaluación</summary>
+  <h2 style="margin:12px 0 4px">Encuestas por periodo</h2>
+  <p class="hint" style="margin:0 0 8px">Crea la encuesta <b>antes</b> de que empiece la evaluación: parte del formato «Evaluación docente LAFRAGUA» y puedes cambiar secciones, aspectos y preguntas. Se queda en <b>borrador</b> (los alumnos no la ven) hasta que la publiques, y se abre según la evaluación de cada asignatura o en fechas fijas. Si un periodo no tiene encuesta se usa el formato oficial.</p>
+  <div class="bar"><button class="p" id="enNueva">Nueva encuesta</button><span class="hint" id="enAv" role="status"></span></div>
+  <div class="wrap"><table style="min-width:640px"><thead><tr><th>Encuesta</th><th>Periodo</th><th>Estado</th><th>Se abre</th><th class="n">Respuestas</th><th></th></tr></thead><tbody id="enTb"></tbody></table></div>
+  <details style="margin:10px 0 10px"><summary style="cursor:pointer;font-weight:600">Ajustes de la evaluación</summary>
     <div class="row" style="margin-top:8px">
       <label style="flex-direction:row;gap:8px;align-items:center"><input type="checkbox" id="evAbierta" style="width:auto"> Los alumnos pueden evaluar a sus docentes</label>
       <label>Días para evaluar después de la evaluación de la asignatura (0 = sin límite)<input id="evDias" type="number" min="0" max="365" value="0"></label>
@@ -255,8 +259,8 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
     <div class="bar" style="margin:6px 0 0"><button class="p" id="evxGuarda">Guardar ajustes</button><span class="hint" id="evxMsg" role="status"></span></div>
   </details>
   <p class="hint" id="evSum" style="margin:0 0 8px"></p>
-  <div class="wrap"><table style="min-width:820px"><thead><tr><th>Docente</th><th>Asignatura</th><th class="n">Respuestas</th><th class="n">General</th><th class="n" title="Planeación y organización académica">I</th><th class="n" title="Dominio y desarrollo de los contenidos">II</th><th class="n" title="Estrategias de enseñanza y aprendizaje">III</th><th class="n" title="Evaluación y retroalimentación">IV</th><th class="n" title="Responsabilidad y actitud docente">V</th><th></th></tr></thead><tbody id="evTb"></tbody></table></div>
-  <p class="hint" style="margin:6px 0 0">Secciones: I Planeación y organización · II Dominio de los contenidos · III Estrategias de enseñanza · IV Evaluación y retroalimentación · V Responsabilidad y actitud docente. Promedios de 1 a 5.</p>
+  <div class="wrap"><table style="min-width:820px"><thead id="evTh"><tr><th>Docente</th><th>Asignatura</th><th class="n">Respuestas</th><th class="n">General</th><th class="n" title="Planeación y organización académica">I</th><th class="n" title="Dominio y desarrollo de los contenidos">II</th><th class="n" title="Estrategias de enseñanza y aprendizaje">III</th><th class="n" title="Evaluación y retroalimentación">IV</th><th class="n" title="Responsabilidad y actitud docente">V</th><th></th></tr></thead><tbody id="evTb"></tbody></table></div>
+  <p class="hint" id="evPie" style="margin:6px 0 0">Secciones: I Planeación y organización · II Dominio de los contenidos · III Estrategias de enseñanza · IV Evaluación y retroalimentación · V Responsabilidad y actitud docente. Promedios de 1 a 5.</p>
 </div>
 <div id="eO" hidden>
   <p class="hint">Control de las horas de <b>servicio social</b> y <b>prácticas profesionales</b> de cada alumno: institución, responsable, horas registradas y liberación. El alumno ve su avance en su portal, sin poder modificarlo.</p>
@@ -1384,6 +1388,30 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
   <div id="evdBody"></div>
   <p class="hint" id="evdMsg" role="status" style="min-height:1.4em;margin:8px 0 0"></p>
   <div class="bar" style="justify-content:flex-end;margin:0"><button id="evdCancel">Cancelar</button><button class="p" id="evdOk">Enviar evaluación</button></div>
+</dialog>
+
+<dialog id="dEn" style="width:min(860px,98vw)">
+  <h2 id="enT">Encuesta de evaluación docente</h2>
+  <div class="row">
+    <label class="full">Nombre de la encuesta<input id="enNom" maxlength="120" placeholder="Ej. Evaluación docente Ene–Abr 2027"></label>
+    <label>Periodo<input id="enPer" list="enPers" maxlength="60" placeholder="Ej. Ene–Abr 2027"></label>
+    <label>Estado<select id="enEst"><option value="borrador">Borrador (los alumnos no la ven)</option><option value="publicada">Publicada</option></select></label>
+    <label>Se abre<select id="enModo"><option value="asig">Según la evaluación de cada asignatura</option><option value="fechas">En fechas fijas</option></select></label>
+    <label id="enLDesde">Desde<input id="enDesde" type="date"></label>
+    <label id="enLHasta">Hasta (opcional)<input id="enHasta" type="date"></label>
+    <label id="enLDias">Días para contestar (0 = usar el ajuste general)<input id="enDias" type="number" min="0" max="365" value="0"></label>
+    <label class="full">Instrucciones para el alumno (opcional)<textarea id="enIntro" rows="2" maxlength="600"></textarea></label>
+  </div>
+  <datalist id="enPers"></datalist>
+  <h3 class="evd-h">Secciones y aspectos <span class="hint">· escala de 1 a 5; escribe un aspecto por renglón</span></h3>
+  <div id="enSecs"></div>
+  <div class="bar" style="margin:6px 0"><button id="enAddSec">Agregar sección</button><button id="enFormato">Restaurar formato oficial</button></div>
+  <p class="hint" style="margin:0">Después de las secciones siempre va la <b>valoración general</b> (1 a 5).</p>
+  <h3 class="evd-h">Preguntas abiertas</h3>
+  <div id="enAbs"></div>
+  <div class="bar" style="margin:6px 0"><button id="enAddAb">Agregar pregunta abierta</button></div>
+  <p class="hint" id="enMsg" role="status" style="min-height:1.4em"></p>
+  <div class="bar" style="margin:0"><button class="p" id="enOk">Guardar</button><button id="enVer">Vista previa</button><span class="grow"></span><button id="enCan">Cerrar</button></div>
 </dialog>
 
 <dialog id="dEvR" style="width:min(860px,98vw)">
@@ -5767,6 +5795,91 @@ function fcAnaliza(im){
   g.putImageData(D,0,0);
   return {ok:true,canvas:c,W:W,H:H,hw:hw,cx:cx,top:y0,caja:{x0:x0,x1:x1,y0:y0,y1:y1}};
 }
+/* ---- Fondos con objetos/rayas: se ubica el rostro por color de piel, se recorta y se separa a la persona con un modelo de color guiado por la forma cabeza-hombros ---- */
+function fcMorf(M,W,H,ra,dil){
+  var T=new Uint8Array(W*H),O=new Uint8Array(W*H),x,y,d,v;
+  for(y=0;y<H;y++)for(x=0;x<W;x++){v=dil?0:1;for(d=-ra;d<=ra;d++){var xx=x+d;if(xx<0||xx>=W){if(!dil)v=0;continue}if(dil){if(M[y*W+xx]){v=1;break}}else if(!M[y*W+xx]){v=0;break}}T[y*W+x]=v}
+  for(y=0;y<H;y++)for(x=0;x<W;x++){v=dil?0:1;for(d=-ra;d<=ra;d++){var yy=y+d;if(yy<0||yy>=H){if(!dil)v=0;continue}if(dil){if(T[yy*W+x]){v=1;break}}else if(!T[yy*W+x]){v=0;break}}O[y*W+x]=v}
+  return O;
+}
+function fcCara(im){
+  /* Devuelve {cx,top,fw} (en píxeles de la imagen original): centro, borde superior y ancho de la cara; o null */
+  if(window.FaceDetector){/* si el navegador lo trae se usará más adelante; el método por color funciona en todos */}
+  var k=Math.min(1,240/Math.max(im.width,im.height)),W=Math.max(8,Math.round(im.width*k)),H=Math.max(8,Math.round(im.height*k));
+  var c=document.createElement("canvas");c.width=W;c.height=H;var g=c.getContext("2d");g.drawImage(im,0,0,W,H);
+  var px=g.getImageData(0,0,W,H).data,M=new Uint8Array(W*H),i,x,y;
+  for(i=0;i<W*H;i++){var r=px[i*4],gg=px[i*4+1],b=px[i*4+2],Y=0.299*r+0.587*gg+0.114*b,cb=128-0.168736*r-0.331264*gg+0.5*b,cr=128+0.5*r-0.418688*gg-0.081312*b;
+    M[i]=(Y>45&&cb>=77&&cb<=130&&cr>=133&&cr<=175&&r>gg&&r>b&&r>60)?1:0}
+  var ra=Math.max(1,Math.round(W/60));M=fcMorf(fcMorf(M,W,H,ra,false),W,H,ra,true);
+  var et=new Int32Array(W*H),n=0,mejor=null,mejorS=0,pila;
+  for(i=0;i<W*H;i++){if(!M[i]||et[i])continue;n++;pila=[i];et[i]=n;var ar=0,bx0=W,bx1=-1,by0=H,by1=-1;
+    while(pila.length){var q=pila.pop(),qx=q%W,qy=(q-qx)/W;ar++;if(qx<bx0)bx0=qx;if(qx>bx1)bx1=qx;if(qy<by0)by0=qy;if(qy>by1)by1=qy;
+      if(qx>0&&M[q-1]&&!et[q-1]){et[q-1]=n;pila.push(q-1)}if(qx<W-1&&M[q+1]&&!et[q+1]){et[q+1]=n;pila.push(q+1)}
+      if(qy>0&&M[q-W]&&!et[q-W]){et[q-W]=n;pila.push(q-W)}if(qy<H-1&&M[q+W]&&!et[q+W]){et[q+W]=n;pila.push(q+W)}}
+    var bw=bx1-bx0+1,bh=by1-by0+1,cxn=(bx0+bx1)/2/W,cyn=(by0+by1)/2/H,asp=bh/bw,llen=ar/(bw*bh);
+    if(ar<W*H*0.004||asp<0.8||asp>2.8||llen<0.4||cxn<0.18||cxn>0.82||cyn>0.72||by0>H*0.65)continue;
+    var sc=ar*(1-Math.abs(cxn-0.5))*(1-cyn*0.5);
+    if(sc>mejorS){mejorS=sc;mejor={id:n,x0:bx0,x1:bx1,y0:by0,y1:by1}}}
+  if(!mejor)return null;
+  var bw2=mejor.x1-mejor.x0+1,hh=Math.min(mejor.y1-mejor.y0+1,bw2*1.4),anch=[],cen=[];
+  for(y=Math.round(mejor.y0+hh*0.2);y<=Math.round(mejor.y0+hh*0.7);y++){var a=W,b2=-1;for(x=0;x<W;x++)if(et[y*W+x]===mejor.id){if(x<a)a=x;if(x>b2)b2=x}if(b2>=a){anch.push(b2-a+1);cen.push((a+b2)/2)}}
+  if(!anch.length)return null;
+  anch.sort(function(a,b){return a-b});cen.sort(function(a,b){return a-b});
+  return {cx:cen[cen.length>>1]/k,top:mejor.y0/k,fw:anch[anch.length>>1]/k};
+}
+function fcSepara(c,F){
+  /* c: lienzo FC_W x FC_H ya recortado; F: {cx,top,fw} en sus coordenadas. Devuelve lienzo con fondo claro o null si no es confiable */
+  var W=c.width,H=c.height,g=c.getContext("2d"),D=g.getImageData(0,0,W,H),px=D.data,i,x,y,fw=F.fw;
+  function elip(x,y,cx,cy,rx,ry){var dx=(x-cx)/rx,dy=(y-cy)/ry;return dx*dx+dy*dy<=1}
+  var yb=F.top+1.3*fw,cl=new Uint8Array(W*H),lv=new Float32Array(W*H),nF=0,nB=0,areaG=0;      /* 2 = persona segura, 1 = fondo seguro, 0 = dudoso; lv = qué tan lejos del centro de la persona (0..1) */
+  function hwT(y,f1,f2){var y0=yb+0.45*fw;if(y<y0)return -1;var u=Math.min(1,(y-y0)/Math.max(1,H-y0));return fw*(f1+(f2-f1)*u)}
+  for(y=0;y<H;y++)for(x=0;x<W;x++){
+    var j=y*W+x,dx=(x-F.cx)/(0.5*fw),dy=(y-(F.top+0.62*fw))/(0.62*fw),sH=dx*dx+dy*dy<=1,
+        h1=hwT(y,0.7,1.0),sT=h1>0&&Math.abs(x-F.cx)<=h1,
+        ex=(x-F.cx)/(1.0*fw),ey=(y-(F.top+0.5*fw))/(1.1*fw),eH=ex*ex+ey*ey,
+        h2=hwT(y,1.55,2.0),pT=h2>0&&Math.abs(x-F.cx)<=h2,
+        pB=y>yb-0.1*fw&&y<=yb+0.45*fw&&Math.abs(x-F.cx)<=1.2*fw,l=9;
+    if(eH<=1)l=Math.min(l,Math.sqrt(eH));if(pT)l=Math.min(l,Math.abs(x-F.cx)/h2);if(pB)l=Math.min(l,Math.abs(x-F.cx)/(1.2*fw));
+    lv[j]=l;
+    if(sH||sT){cl[j]=2;nF++}else if(l>1){cl[j]=1;nB++}else cl[j]=0;
+    if(l<=1||cl[j]===2)areaG++}
+  if(nF<W*H*0.04||nB<W*H*0.08)return null;
+  var hf=new Float32Array(512),hb=new Float32Array(512),cat=new Uint8Array(W*H);
+  function bin(j){return ((px[j*4]>>5)<<6)|((px[j*4+1]>>5)<<3)|(px[j*4+2]>>5)}
+  for(i=0;i<W*H;i++)cat[i]=cl[i]===2?2:cl[i]===1?1:0;
+  for(var it=0;it<4;it++){
+    hf.fill(0.3);hb.fill(0.3);var sf=0,sb=0;
+    for(i=0;i<W*H;i++){var bi=bin(i);if(cat[i]===2){hf[bi]++;sf++}else if(cat[i]===1){hb[bi]++;sb++}}
+    for(i=0;i<W*H;i++){if(cl[i]!==0)continue;var b3=bin(i);cat[i]=(hf[b3]/(sf+1))>(hb[b3]/(sb+1))*1.1*(1+2.2*lv[i]*lv[i])?2:1}
+  }
+  /* componente más grande de persona + rellenar huecos pequeños */
+  var A=new Uint8Array(W*H);for(i=0;i<W*H;i++)A[i]=cat[i]===2?1:0;
+  A=fcMorf(fcMorf(A,W,H,2,true),W,H,2,false);A=fcMorf(fcMorf(A,W,H,2,false),W,H,2,true);
+  var et=new Int32Array(W*H),n=0,mejor=0,mejorN=0,pila;
+  for(i=0;i<W*H;i++){if(!A[i]||et[i])continue;n++;pila=[i];et[i]=n;var m=0;
+    while(pila.length){var q=pila.pop(),qx=q%W,qy=(q-qx)/W;m++;
+      if(qx>0&&A[q-1]&&!et[q-1]){et[q-1]=n;pila.push(q-1)}if(qx<W-1&&A[q+1]&&!et[q+1]){et[q+1]=n;pila.push(q+1)}
+      if(qy>0&&A[q-W]&&!et[q-W]){et[q-W]=n;pila.push(q-W)}if(qy<H-1&&A[q+W]&&!et[q+W]){et[q+W]=n;pila.push(q+W)}}
+    if(m>mejorN){mejorN=m;mejor=n}}
+  if(!mejor)return null;
+  var Al=new Float32Array(W*H),fgN=0,seg=0;
+  for(i=0;i<W*H;i++){Al[i]=et[i]===mejor?1:0;if(Al[i])fgN++;if(cl[i]===2&&Al[i])seg++}
+  /* huecos dentro de la persona (rellenar lo que no toca el borde) */
+  var out=new Uint8Array(W*H),cola=[],q2=0;
+  for(x=0;x<W;x++){if(!Al[x]){out[x]=1;cola.push(x)}if(!Al[(H-1)*W+x]){out[(H-1)*W+x]=1;cola.push((H-1)*W+x)}}
+  for(y=0;y<H;y++){if(!Al[y*W]){out[y*W]=1;cola.push(y*W)}if(!Al[y*W+W-1]){out[y*W+W-1]=1;cola.push(y*W+W-1)}}
+  while(q2<cola.length){var p3=cola[q2++],x3=p3%W,y3=(p3-x3)/W;
+    if(x3>0&&!Al[p3-1]&&!out[p3-1]){out[p3-1]=1;cola.push(p3-1)}if(x3<W-1&&!Al[p3+1]&&!out[p3+1]){out[p3+1]=1;cola.push(p3+1)}
+    if(y3>0&&!Al[p3-W]&&!out[p3-W]){out[p3-W]=1;cola.push(p3-W)}if(y3<H-1&&!Al[p3+W]&&!out[p3+W]){out[p3+W]=1;cola.push(p3+W)}}
+  for(i=0;i<W*H;i++)if(!out[i]&&!Al[i]){Al[i]=1;fgN++}
+  if(seg<nF*0.93||fgN>areaG*0.97||fgN<nF*1.05)return null;       /* no respetó la persona o se comió todo el recuadro: no se confía */
+  for(var pas=0;pas<2;pas++){var B=new Float32Array(W*H);
+    for(y=0;y<H;y++)for(x=0;x<W;x++){var s=0,nn=0,dx,dy;for(dy=-1;dy<=1;dy++)for(dx=-1;dx<=1;dx++){var xx=x+dx,yy=y+dy;if(xx>=0&&xx<W&&yy>=0&&yy<H){s+=Al[yy*W+xx];nn++}}B[y*W+x]=s/nn}
+    Al=B}
+  var C=FC_CLARO;
+  for(i=0;i<W*H;i++){var a=Al[i],j=i*4;px[j]=Math.round(px[j]*a+C[0]*(1-a));px[j+1]=Math.round(px[j+1]*a+C[1]*(1-a));px[j+2]=Math.round(px[j+2]*a+C[2]*(1-a))}
+  g.putImageData(D,0,0);return c;
+}
 async function fotoCred(file,auto){
   /* Devuelve {d: JPEG data URL de 300 x 396, nota: texto para el usuario, auto: true si se ajustó} */
   var im=await fcCargaImg(file),r=auto?fcAnaliza(im):null,c,nota="";
@@ -5775,6 +5888,13 @@ async function fotoCred(file,auto){
     var x0=r.cx-cw/2,y0=r.top-chh*0.12;                         /* margen superior ~12 % */
     c=fcCubre(r.canvas,Math.round(x0),Math.round(y0),Math.round(cw),Math.round(chh),FC_CLARO);
     nota="Se centró el rostro, se recortó y se puso fondo claro. Revisa la vista previa.";
+  }else if(auto&&(r.cara=fcCara(im))){
+    var Fc=r.cara,cw3=Fc.fw/0.36,ch3=cw3*FC_H/FC_W,x03=Fc.cx-cw3/2,y03=Fc.top-0.69*Fc.fw,esc3=FC_W/cw3;
+    c=fcCubre(im,Math.round(x03),Math.round(y03),Math.round(cw3),Math.round(ch3),FC_CLARO);
+    var sep=null;try{sep=fcSepara(c,{cx:FC_W/2,top:(Fc.top-y03)*esc3,fw:Fc.fw*esc3})}catch(ex){sep=null}
+    if(sep){c=sep;nota="El fondo no era liso: se localizó el rostro, se recortó y se cambió el fondo a claro. Revisa la vista previa (con fondos de rayas u objetos puede quedar aproximado)."}
+    else nota="Se localizó el rostro y se recortó para la credencial, pero el fondo tenía objetos o rayas y no se pudo cambiar con seguridad; si necesitas fondo claro toma la foto frente a una pared lisa.";
+    return {d:c.toDataURL("image/jpeg",0.88),nota:nota,auto:true,fondo:!!sep}
   }else{
     var k=Math.min(im.width/FC_W,im.height/FC_H),cw2=FC_W*k,ch2=FC_H*k,sx=(im.width-cw2)/2,sy=Math.max(0,(im.height-ch2)*0.15);
     c=fcCubre(im,Math.round(sx),Math.round(sy),Math.round(cw2),Math.round(ch2),FC_CLARO);
@@ -6243,11 +6363,13 @@ function evdDocRender(){
    EVDD.materias.map(function(m){
     var h='<details class="mod" style="cursor:default;margin-bottom:8px"><summary style="cursor:pointer"><b>'+esc(m.nom)+'</b> <span class="hint">· '+esc(m.plan||"")+(m.cuat?" · cuatrimestre "+esc(m.cuat):"")+" · "+esc(m.per||"")+" · "+m.n+(m.n===1?" respuesta":" respuestas")+'</span>'+(m.oculto?'':' <b style="float:right">'+evdFmt(m.gen)+' / 5</b>')+'</summary>';
     if(m.oculto)return h+'<p class="hint">Todavía no hay suficientes respuestas para mostrar el resultado.</p></details>';
-    EVD_SEC.forEach(function(s,si){
-      h+='<h3 class="evd-h">'+esc(s.t)+' <span class="hint">· promedio '+evdFmt(evdProm(m.asp.slice(si*4,si*4+4)))+'</span></h3>';
-      s.a.forEach(function(a,ai){var p=m.asp[si*4+ai];h+='<div class="evr-f"><span>'+esc(a)+'</span><span class="evr-b"><i style="width:'+Math.round(p*20)+'%"></i></span><b>'+evdFmt(p)+'</b></div>'});
+    var E=m.est||EVD_DEF,off=0,AB=m.ab||{fort:m.fort,mej:m.mej,com:m.com};
+    E.secciones.forEach(function(s,si){
+      h+='<h3 class="evd-h">'+esc(s.t)+' <span class="hint">· promedio '+evdFmt(evdProm(m.asp.slice(off,off+s.a.length)))+'</span></h3>';
+      s.a.forEach(function(a,ai){var p=m.asp[off+ai];h+='<div class="evr-f"><span>'+esc(a)+'</span><span class="evr-b"><i style="width:'+Math.round(p*20)+'%"></i></span><b>'+evdFmt(p)+'</b></div>'});
+      off+=s.a.length;
     });
-    [["fort","Fortalezas que reconocen"],["mej","Aspectos por mejorar"],["com","Comentarios"]].forEach(function(k){var t=m[k[0]]||[];if(t.length)h+='<h3 class="evd-h">'+k[1]+'</h3><ul class="evr-c">'+t.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>'});
+    E.abiertas.map(function(k){return [k.k,k.t]}).forEach(function(k){var t=AB[k[0]]||[];if(t.length)h+='<h3 class="evd-h">'+k[1]+'</h3><ul class="evr-c">'+t.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>'});
     return h+'</details>';
   }).join("");
 }
@@ -9126,7 +9248,16 @@ var EVD_SEC=[
  {t:"V. Responsabilidad y actitud docente",a:["Asiste puntualmente y respeta los horarios de clase.","Cumple con las sesiones y actividades académicas programadas.","Mantiene un trato respetuoso y profesional con los estudiantes.","Muestra disposición para orientar y apoyar el aprendizaje."]}
 ];
 var EVD_ESC=[[1,"Deficiente"],[2,"Regular"],[3,"Bueno"],[4,"Muy bueno"],[5,"Excelente"]];
-var EVDM=null,EVDBUSY=false,EVDMID=null,EVR=null;
+var EVD_AB=[{k:"fort",t:"¿Cuáles consideras que son las principales fortalezas del docente?"},{k:"mej",t:"¿Qué aspectos de su práctica docente consideras que debería mejorar?"},{k:"com",t:"Comentarios o sugerencias adicionales"}];
+var EVD_DEF={id:"",nombre:"",intro:"",secciones:EVD_SEC,abiertas:EVD_AB};
+var EVDM=null,EVDBUSY=false,EVDMID=null,EVR=null,EVDE=EVD_DEF,EVDPREV=false;
+function evdTotal(E){return E.secciones.reduce(function(t,s){return t+s.a.length},0)}
+function evdAbId(k){return {fort:"evFort",mej:"evMej",com:"evCom"}[k]||"evab_"+k}
+function evdRom(i){return ["I","II","III","IV","V","VI","VII","VIII","IX","X"][i]||String(i+1)}
+function evdAbs(x){return x.ab||{fort:x.fort||"",mej:x.mej||"",com:x.com||""}}
+function evdSecProm(E,r){var o=0;return E.secciones.map(function(s){var v=evdProm(r.slice(o,o+s.a.length));o+=s.a.length;return v})}
+function evdEncDe(per){var l=(EVR&&EVR.encuestas)||[];return l.find(function(e){return e.per===per&&e.estado==="publicada"})||null}
+function evdEncId(id){var l=(EVR&&EVR.encuestas)||[];return l.find(function(e){return e.id===id})||null}
 function evdNom(n){var x=EVD_ESC.find(function(e){return e[0]===Math.round(n)});return x?x[1]:""}
 function evdProm(L){return L.length?L.reduce(function(t,v){return t+v},0)/L.length:0}
 function evdFmt(n){return n?n.toFixed(2):"—"}
@@ -9142,6 +9273,7 @@ function evdCelda(m){
   var x=evdEstado(m.id);if(!x||x.estado==="sin_docente")return '<span class="hint">—</span>';
   if(x.estado==="hecha")return '<span class="tag pagado">Evaluado</span>';
   if(!EVDM.abierta)return '<span class="hint">No disponible por ahora</span>';
+  if(x.estado==="futura"&&x.prog)return '<span class="hint">Aún no se publica la encuesta</span>';
   if(x.estado==="futura")return '<span class="hint">Disponible desde la evaluación'+(x.desde?" ("+esc(fd(x.desde))+")":"")+'</span>';
   if(x.estado==="cerrada")return '<span class="hint">Plazo vencido</span>';
   return '<button class="p" data-evd="'+attr(m.id)+'">Evaluar docente</button>'+(x.hasta?'<br><span class="hint">Hasta el '+esc(fd(x.hasta))+'</span>':'');
@@ -9151,63 +9283,155 @@ function evdAviso(mats){
   var n=mats.filter(function(m){var x=evdEstado(m.id);return x&&x.estado==="pendiente"}).length;
   return n?'<p class="hint" style="color:var(--warn);margin:0 0 8px" id="evdAviso">Ya puedes evaluar a '+(n===1?"1 docente":n+" docentes")+'. Es anónimo y toma unos minutos: pulsa «Evaluar docente» en la asignatura.</p>':"";
 }
-function evdForm(m){
+function evdForm(m,E){
+  E=E||EVD_DEF;
   var h='<div class="evd-top"><b>'+esc((DOC[m.docId]&&DOC[m.docId].nombre)||"Docente")+'</b><br><span class="hint">'+esc(m.nom)+'</span></div>'+
    '<p class="hint" style="margin:8px 0">La evaluación es <b>anónima</b>: la escuela no ve quién respondió. Respóndela con objetividad y respeto. Una vez enviada no se puede cambiar.</p>'+
+   (E.intro?'<p style="margin:0 0 8px">'+esc(E.intro)+'</p>':'')+
    '<p class="hint" style="margin:0 0 6px">Escala: '+EVD_ESC.slice().reverse().map(function(e){return e[0]+" = "+e[1]}).join(" · ")+'</p>';
   var n=0;
-  EVD_SEC.forEach(function(sec,si){
+  E.secciones.forEach(function(sec,si){
     h+='<h3 class="evd-h">'+esc(sec.t)+'</h3>';
-    sec.a.forEach(function(a){
-      h+='<div class="evd-q" data-q="'+n+'"><span>'+(n%4+1)+". "+esc(a)+'</span><span class="evd-o" role="radiogroup" aria-label="'+attr(a)+'">'+
+    sec.a.forEach(function(a,ai){
+      h+='<div class="evd-q" data-q="'+n+'"><span>'+(ai+1)+". "+esc(a)+'</span><span class="evd-o" role="radiogroup" aria-label="'+attr(a)+'">'+
         EVD_ESC.map(function(e){return '<label title="'+attr(e[0]+" = "+e[1])+'"><input type="radio" name="evq'+n+'" value="'+e[0]+'"><span>'+e[0]+'</span></label>'}).join("")+'</span></div>';
       n++;
     });
   });
-  h+='<h3 class="evd-h">VI. Valoración general</h3><div class="evd-q" data-g="1"><span>¿Cómo calificas el desempeño general del docente?</span><span class="evd-o evd-gen" role="radiogroup" aria-label="Desempeño general">'+
+  h+='<h3 class="evd-h">'+evdRom(E.secciones.length)+'. Valoración general</h3><div class="evd-q" data-g="1"><span>¿Cómo calificas el desempeño general del docente?</span><span class="evd-o evd-gen" role="radiogroup" aria-label="Desempeño general">'+
     EVD_ESC.map(function(e){return '<label><input type="radio" name="evg" value="'+e[0]+'"><span>'+e[0]+" · "+e[1]+'</span></label>'}).join("")+'</span></div>'+
-   '<h3 class="evd-h">VII. Preguntas abiertas</h3>'+
-   '<label>¿Cuáles consideras que son las principales fortalezas del docente?<textarea id="evFort" rows="3" maxlength="1000"></textarea></label>'+
-   '<label>¿Qué aspectos de su práctica docente consideras que debería mejorar?<textarea id="evMej" rows="3" maxlength="1000"></textarea></label>'+
-   '<label>Comentarios o sugerencias adicionales<textarea id="evCom" rows="3" maxlength="1000"></textarea></label>';
+   (E.abiertas.length?'<h3 class="evd-h">'+evdRom(E.secciones.length+1)+'. Preguntas abiertas</h3>':'')+
+   E.abiertas.map(function(k){return '<label>'+esc(k.t)+'<textarea id="'+evdAbId(k.k)+'" rows="3" maxlength="1000"></textarea></label>'}).join("");
   return h;
 }
 function abreEvd(mid){
   var m=MAT[mid],x=evdEstado(mid);if(!m||!x||x.estado!=="pendiente"||!EVDM.abierta)return;
-  EVDMID=mid;$("evdBody").innerHTML=evdForm(m);$("evdMsg").textContent="";$("evdOk").disabled=false;$("dEvd").showModal();$("dEvd").scrollTop=0;
+  EVDMID=mid;EVDPREV=false;EVDE=(x.enc&&EVDM.enc&&EVDM.enc[x.enc])||EVD_DEF;$("evdOk").hidden=false;$("evdCancel").textContent="Cancelar";$("evdBody").innerHTML=evdForm(m,EVDE);$("evdMsg").textContent="";$("evdOk").disabled=false;$("dEvd").showModal();$("dEvd").scrollTop=0;
 }
 function evdLee(){
-  var r=[],falta=0,i,v;
-  for(i=0;i<20;i++){v=document.querySelector('input[name="evq'+i+'"]:checked');if(v)r.push(parseInt(v.value,10));else{r.push(0);falta++}
+  var r=[],falta=0,i,v,N=evdTotal(EVDE),ab={};
+  EVDE.abiertas.forEach(function(k){var e=$(evdAbId(k.k));ab[k.k]=e?e.value:""});
+  for(i=0;i<N;i++){v=document.querySelector('input[name="evq'+i+'"]:checked');if(v)r.push(parseInt(v.value,10));else{r.push(0);falta++}
     var q=document.querySelector('.evd-q[data-q="'+i+'"]');if(q)q.classList.toggle("evd-falta",!v)}
   var g=document.querySelector('input[name="evg"]:checked');document.querySelector('.evd-q[data-g]').classList.toggle("evd-falta",!g);
-  return {r:r,g:g?parseInt(g.value,10):0,falta:falta+(g?0:1),fort:$("evFort").value,mej:$("evMej").value,com:$("evCom").value};
+  return {r:r,g:g?parseInt(g.value,10):0,falta:falta+(g?0:1),ab:ab};
 }
-$("evdCancel").onclick=function(){$("dEvd").close()};
+$("evdCancel").onclick=function(){$("dEvd").close();if(EVDPREV){EVDPREV=false;$("evdOk").hidden=false;$("evdCancel").textContent="Cancelar"}};
+$("dEvd").addEventListener("close",function(){if(EVDPREV){EVDPREV=false;$("evdOk").hidden=false;$("evdCancel").textContent="Cancelar"}});
 $("evdOk").onclick=async function(){
+  if(EVDPREV)return;
   var d=evdLee();
   if(d.falta){$("evdMsg").style.color="var(--bad)";$("evdMsg").textContent="Falta calificar "+d.falta+(d.falta===1?" aspecto":" aspectos")+" (marcados en rojo).";var f=document.querySelector(".evd-falta");if(f)f.scrollIntoView({block:"center"});return}
   var b=this;b.disabled=true;$("evdMsg").style.color="var(--muted)";$("evdMsg").textContent="Enviando…";
-  var r=await cbApi("POST","/api/evaldoc",{mid:EVDMID,r:d.r,g:d.g,fort:d.fort,mej:d.mej,com:d.com});
+  var r=await cbApi("POST","/api/evaldoc",{mid:EVDMID,r:d.r,g:d.g,ab:d.ab});
   if(r.ok){$("dEvd").close();EVDM=null;await evdCarga()}
   else{$("evdMsg").style.color="var(--bad)";$("evdMsg").textContent=(r.j&&r.j.error)||"No se pudo enviar. Inténtalo de nuevo.";b.disabled=false;if(r.j&&/Ya evaluaste|plazo|cerrada/i.test(r.j.error||"")){EVDM=null;evdCarga()}}
+};
+/* ---------- Control escolar: constructor de encuestas ---------- */
+var ENID="";
+function enPeriodos(){
+  var o={};Object.keys(MAT).forEach(function(k){if(MAT[k]&&MAT[k].per)o[MAT[k].per]=1});(typeof GRP!=="undefined"?Object.keys(GRP):[]).forEach(function(k){if(GRP[k]&&GRP[k].per)o[GRP[k].per]=1});
+  ((EVR&&EVR.encuestas)||[]).forEach(function(e){o[e.per]=1});
+  return Object.keys(o).sort().reverse();
+}
+function enAbre(e){
+  if(e.estado!=="publicada")return "—";
+  if(e.modo==="fechas")return "Del "+fd(e.desde)+(e.hasta?" al "+fd(e.hasta):" en adelante");
+  return "Al evaluar cada asignatura"+(e.dias>0?" ("+e.dias+" días)":"");
+}
+function renderEnc(adm){
+  var L=((EVR&&EVR.encuestas)||[]).slice().sort(function(a,b){return String(b.per).localeCompare(String(a.per))||String(a.nombre).localeCompare(String(b.nombre))});
+  $("enTb").innerHTML=L.length?L.map(function(e){
+    return '<tr data-en="'+attr(e.id)+'"><td><b>'+esc(e.nombre)+'</b><br><span class="hint">'+evdTotal(e)+' aspectos · '+e.secciones.length+(e.secciones.length===1?" sección":" secciones")+' · '+e.abiertas.length+(e.abiertas.length===1?" pregunta abierta":" preguntas abiertas")+'</span></td><td>'+esc(e.per)+'</td><td>'+(e.estado==="publicada"?'<span class="tag pagado">Publicada</span>':'<span class="tag">Borrador</span>')+'</td><td>'+esc(enAbre(e))+'</td><td class="n">'+e.n+'</td><td><div style="display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end">'+
+      (adm?'<button data-en-ed="'+attr(e.id)+'">Editar</button><button data-en-pub="'+attr(e.id)+'">'+(e.estado==="publicada"?"Pasar a borrador":"Publicar")+'</button><button data-en-dup="'+attr(e.id)+'">Duplicar</button>'+(e.n?'':'<button data-en-del="'+attr(e.id)+'">Eliminar</button>'):'<button data-en-ed="'+attr(e.id)+'">Ver</button>')+'</div></td></tr>'}).join(""):vacio(6,"Todavía no hay encuestas. Sin encuesta se usa el formato oficial en todos los periodos.");
+}
+function enSecHTML(s,i){
+  return '<div class="mod" style="padding:8px 10px;margin-bottom:8px;cursor:default" data-sec="'+i+'"><div class="bar" style="margin:0 0 4px"><input class="grow" data-st placeholder="Título de la sección (ej. I. Planeación)" maxlength="160" value="'+attr(s.t||"")+'"><button data-sec-up title="Subir">↑</button><button data-sec-dn title="Bajar">↓</button><button data-sec-del title="Quitar sección">Quitar</button></div><textarea data-sa rows="4" placeholder="Un aspecto por renglón">'+esc((s.a||[]).join("\n"))+'</textarea></div>';
+}
+function enAbHTML(a){
+  return '<div class="bar" style="margin:0 0 6px" data-abr="1"><input class="grow" data-at data-ak="'+attr(a.k||"")+'" maxlength="240" placeholder="Pregunta abierta" value="'+attr(a.t||"")+'"><button data-ab-del title="Quitar">Quitar</button></div>';
+}
+function enPinta(E){
+  $("enSecs").innerHTML=E.secciones.map(enSecHTML).join("");
+  $("enAbs").innerHTML=E.abiertas.map(enAbHTML).join("");
+}
+function enLee(){
+  var secs=[].map.call($("enSecs").querySelectorAll("[data-sec]"),function(d){return {t:d.querySelector("[data-st]").value,a:d.querySelector("[data-sa]").value.split("\n")}});
+  var abs=[].map.call($("enAbs").querySelectorAll("[data-at]"),function(i){return {k:i.dataset.ak,t:i.value}});
+  return {id:ENID,nombre:$("enNom").value,per:$("enPer").value,estado:$("enEst").value,modo:$("enModo").value,desde:$("enDesde").value,hasta:$("enHasta").value,dias:$("enDias").value,intro:$("enIntro").value,secciones:secs,abiertas:abs};
+}
+function enModoUi(){var f=$("enModo").value==="fechas";$("enLDesde").hidden=!f;$("enLHasta").hidden=!f;$("enLDias").hidden=f}
+function enAbrir(e,dup){
+  ENID=e&&!dup?e.id:"";var base=e||{secciones:EVD_SEC,abiertas:EVD_AB};
+  $("enT").textContent=e&&!dup?"Editar encuesta":"Nueva encuesta de evaluación docente";
+  $("enNom").value=e?(dup?e.nombre+" (copia)":e.nombre):"Evaluación docente";
+  $("enPers").innerHTML=enPeriodos().map(function(p){return '<option value="'+attr(p)+'">'}).join("");
+  $("enPer").value=e&&!dup?e.per:(e?e.per:"");$("enEst").value=e&&!dup?e.estado:"borrador";$("enModo").value=e?e.modo:"asig";
+  $("enDesde").value=e?e.desde||"":"";$("enHasta").value=e?e.hasta||"":"";$("enDias").value=e?e.dias||0:0;$("enIntro").value=e?e.intro||"":"";
+  enPinta({secciones:JSON.parse(JSON.stringify(base.secciones)),abiertas:JSON.parse(JSON.stringify(base.abiertas))});
+  var adm=permiso("escolar")==="editar",bloq=!!(e&&!dup&&e.n);
+  [].forEach.call($("dEn").querySelectorAll("input,select,textarea,button"),function(x){if(x.id!=="enCan"&&x.id!=="enVer")x.disabled=!adm});
+  if(adm&&bloq)[].forEach.call($("dEn").querySelectorAll("#enSecs button,#enAbs button,#enAddSec,#enAddAb,#enFormato"),function(x){x.disabled=true});
+  $("enMsg").style.color="var(--muted)";$("enMsg").textContent=bloq?"Ya tiene "+e.n+" respuestas: puedes corregir redacción, fechas y estado, pero no agregar ni quitar aspectos o preguntas (duplícala para hacer una nueva).":(adm?"":"Solo lectura: necesitas permiso de edición en Control escolar.");
+  enModoUi();$("dEn").showModal();$("dEn").scrollTop=0;
+}
+$("enModo").onchange=enModoUi;
+$("enNueva").onclick=function(){enAbrir(null)};
+$("enCan").onclick=function(){$("dEn").close()};
+$("enAddSec").onclick=function(){var d=document.createElement("div");d.innerHTML=enSecHTML({t:"",a:[]},0);$("enSecs").appendChild(d.firstChild)};
+$("enAddAb").onclick=function(){if($("enAbs").querySelectorAll("[data-at]").length>=5){$("enMsg").style.color="var(--bad)";$("enMsg").textContent="Máximo 5 preguntas abiertas.";return}var d=document.createElement("div");d.innerHTML=enAbHTML({k:"",t:""});$("enAbs").appendChild(d.firstChild)};
+$("enFormato").onclick=function(){if(!confirm("¿Restaurar secciones, aspectos y preguntas abiertas del formato oficial? Se pierden los cambios que hayas hecho en esas partes."))return;enPinta({secciones:EVD_SEC,abiertas:EVD_AB})};
+$("dEn").addEventListener("click",function(e){
+  var t=e.target,sec=t.closest&&t.closest("[data-sec]");
+  if(t.matches("[data-sec-del]")&&sec)sec.remove();
+  else if(t.matches("[data-sec-up]")&&sec&&sec.previousElementSibling)sec.parentNode.insertBefore(sec,sec.previousElementSibling);
+  else if(t.matches("[data-sec-dn]")&&sec&&sec.nextElementSibling)sec.parentNode.insertBefore(sec.nextElementSibling,sec);
+  else if(t.matches("[data-ab-del]"))t.closest("[data-abr]").remove();
+});
+$("enVer").onclick=function(){
+  var c=enLee(),E={nombre:c.nombre,intro:c.intro,secciones:c.secciones.map(function(s){return {t:s.t||"(sin título)",a:s.a.map(function(x){return x.trim()}).filter(Boolean)}}).filter(function(s){return s.a.length}),abiertas:c.abiertas.filter(function(a){return a.t.trim()})};
+  if(!E.secciones.length){$("enMsg").style.color="var(--bad)";$("enMsg").textContent="Agrega al menos una sección con aspectos para ver la vista previa.";return}
+  EVDPREV=true;EVDE=E;$("evdOk").hidden=true;$("evdCancel").textContent="Cerrar vista previa";
+  $("evdBody").innerHTML='<p class="hint" style="margin:0 0 8px;color:var(--warn)"><b>Vista previa.</b> Así la verá el alumno; no se guarda ninguna respuesta.</p>'+evdForm({nom:"Nombre de la asignatura",docId:""},E).replace("<b>Docente</b>","<b>Nombre del docente</b>");
+  $("evdMsg").textContent="";$("dEvd").showModal();$("dEvd").scrollTop=0;
+};
+async function enGuarda(c,msgEl){
+  var r=await cbApi("POST","/api/evaldoc/encuesta",c);
+  if(r.ok){await evCarga();return true}
+  msgEl.style.color="var(--bad)";msgEl.textContent=(r.j&&r.j.error)||"No se pudo guardar.";return false;
+}
+$("enOk").onclick=async function(){
+  var b=this;b.disabled=true;$("enMsg").style.color="var(--muted)";$("enMsg").textContent="Guardando…";
+  var ok=await enGuarda(enLee(),$("enMsg"));b.disabled=false;
+  if(ok)$("dEn").close();
+};
+$("enTb").onclick=async function(e){
+  var d=e.target.dataset||{},L=(EVR&&EVR.encuestas)||[],f=function(id){return L.find(function(x){return x.id===id})};
+  if(d.enEd)enAbrir(f(d.enEd),false);
+  else if(d.enDup)enAbrir(f(d.enDup),true);
+  else if(d.enPub){var x=f(d.enPub);if(!x)return;var c=JSON.parse(JSON.stringify(x));c.estado=x.estado==="publicada"?"borrador":"publicada";
+    if(c.estado==="publicada"&&!confirm("Al publicar «"+x.nombre+"» los alumnos del periodo "+x.per+" podrán contestarla "+(x.modo==="fechas"?"a partir del "+fd(x.desde):"cuando llegue la evaluación de cada asignatura")+". ¿Publicarla?"))return;
+    var m=$("enAv");m.textContent="";var ok=await enGuarda(c,m);if(ok){m=$("enAv");m.style.color="var(--ok)";m.textContent=c.estado==="publicada"?"Encuesta «"+x.nombre+"» publicada.":"Encuesta «"+x.nombre+"» en borrador."}}
+  else if(d.enDel){var y=f(d.enDel);if(!y||!confirm("¿Eliminar la encuesta «"+y.nombre+"»?"))return;var r=await cbApi("POST","/api/evaldoc/encuesta-borrar",{id:y.id});if(r.ok)await evCarga();else alert((r.j&&r.j.error)||"No se pudo eliminar.")}
 };
 /* ---------- Control escolar: resultados ---------- */
 async function evCarga(){
   var r=await cbApi("GET","/api/evaldoc/resultados");
-  if(r.ok){EVR=r.j;var c=EVR.cfg||{};$("evAbierta").checked=c.abierta!==false;$("evDias").value=c.dias||0}else EVR={cfg:{},respuestas:[]};
+  if(r.ok){EVR=r.j;EVR.encuestas=EVR.encuestas||[];var c=EVR.cfg||{};$("evAbierta").checked=c.abierta!==false;$("evDias").value=c.dias||0}else EVR={cfg:{},respuestas:[],encuestas:[]};
   if(MOD==="esc"&&ETAB==="V")renderEv();
 }
 function evFilas(){
   var R=(EVR&&EVR.respuestas)||[],G={},hoy=today();
-  R.forEach(function(x){(G[x.mid]=G[x.mid]||{mid:x.mid,docId:x.docId,per:x.per,plan:x.plan,cuat:x.cuat,nom:x.nom,R:[]}).R.push(x)});
-  Object.keys(MAT).forEach(function(k){var m=MAT[k];if(!m||!m.docId||!m.ev||m.ev>hoy||G[k])return;G[k]={mid:k,docId:m.docId,per:m.per,plan:m.plan,cuat:m.cuat,nom:m.nom,R:[]}});
+  R.forEach(function(x){(G[x.mid]=G[x.mid]||{mid:x.mid,docId:x.docId,per:x.per,plan:x.plan,cuat:x.cuat,nom:x.nom,enc:x.enc||"",R:[]}).R.push(x)});
+  Object.keys(MAT).forEach(function(k){var m=MAT[k];if(!m||!m.docId||!m.ev||m.ev>hoy||G[k])return;G[k]={mid:k,docId:m.docId,per:m.per,plan:m.plan,cuat:m.cuat,nom:m.nom,enc:(evdEncDe(m.per)||{}).id||"",R:[]}});
   return Object.keys(G).map(function(k){
     var g=G[k],m=MAT[k],al=0;
     if(m){try{al=grupoFusion(m).alumnos.filter(function(id){return !esInact(id)}).length}catch(e){al=0}}
     g.al=Math.max(al,g.R.length);g.doc=(DOC[g.docId]&&DOC[g.docId].nombre)||"Docente";
     g.gen=evdProm(g.R.map(function(x){return x.g}));
-    g.sec=EVD_SEC.map(function(s,i){return evdProm(g.R.map(function(x){return evdProm(x.r.slice(i*4,i*4+4))}))});
+    g.E=(g.enc&&evdEncId(g.enc))||EVD_DEF;
+    var ps=g.R.map(function(x){return evdSecProm(g.E,x.r)});
+    g.sec=g.E.secciones.map(function(s,i){return evdProm(ps.map(function(v){return v[i]}))});
     g.tot=evdProm(g.R.map(function(x){return evdProm(x.r)}));
     return g;
   }).sort(function(a,b){return String(b.per).localeCompare(String(a.per))||a.doc.localeCompare(b.doc)||String(a.nom).localeCompare(String(b.nom))});
@@ -9223,12 +9447,18 @@ function renderEv(){
   $("evPer").innerHTML='<option value="">Todos los periodos</option>'+pers.map(function(p){return '<option>'+esc(p)+'</option>'}).join("");$("evPer").value=pers.indexOf(pv)>-1?pv:"";
   $("evDoc").innerHTML='<option value="">Todos los docentes</option>'+Object.keys(docs).sort(function(a,b){return docs[a].localeCompare(docs[b])}).map(function(k){return '<option value="'+attr(k)+'">'+esc(docs[k])+'</option>'}).join("");$("evDoc").value=docs[dv]?dv:"";
   var L=evFiltra(F),adm=permiso("escolar")==="editar";
-  ["evAbierta","evDias","evxGuarda"].forEach(function(i){$(i).disabled=!adm});
+  ["evAbierta","evDias","evxGuarda","enNueva"].forEach(function(i){$(i).disabled=!adm});
+  renderEnc(adm);
+  var ns=L.reduce(function(m,g){return Math.max(m,g.sec.length)},0),ej={};L.forEach(function(g){g.E.secciones.forEach(function(s,i){if(!ej[i])ej[i]=s.t})});
+  $("evTh").innerHTML='<tr><th>Docente</th><th>Asignatura</th><th class="n">Respuestas</th><th class="n">General</th>'+Array.apply(null,Array(ns)).map(function(_,i){return '<th class="n" title="'+attr(ej[i]||"")+'">'+evdRom(i)+'</th>'}).join("")+'<th></th></tr>';
+  var ids={};L.forEach(function(g){ids[g.E.id||"oficial"]=1});
+  if(Object.keys(ids).length>1)$("evPie").textContent="Las secciones cambian según la encuesta de cada periodo: pasa el cursor sobre I, II… o abre el «Detalle». Promedios de 1 a 5.";
+  else $("evPie").textContent=ns?"Secciones: "+Array.apply(null,Array(ns)).map(function(_,i){return evdRom(i)+" "+(ej[i]||"").replace(/^[IVX]+\.\s*/,"")}).join(" · ")+". Promedios de 1 a 5.":"Promedios de 1 a 5.";
   var tr=L.reduce(function(t,g){return t+g.R.length},0),ta=L.reduce(function(t,g){return t+g.al},0),pg=evdProm([].concat.apply([],L.map(function(g){return g.R.map(function(x){return x.g})})));
   $("evSum").textContent=L.length?L.length+(L.length===1?" asignatura":" asignaturas")+" · "+tr+" de "+ta+" alumnos respondieron"+(ta?" ("+Math.round(tr*100/ta)+"%)":"")+(tr?" · valoración general promedio "+evdFmt(pg)+" de 5":""):"Todavía no hay asignaturas evaluadas.";
   $("evTb").innerHTML=L.length?L.map(function(g){
     return '<tr data-mid="'+attr(g.mid)+'"><td>'+esc(g.doc)+'</td><td>'+esc(g.nom)+'<br><span class="hint">'+esc(g.plan||"")+(g.cuat?" · cuatrimestre "+esc(g.cuat):"")+" · "+esc(g.per||"")+'</span></td><td class="n">'+g.R.length+" / "+g.al+'</td><td class="n"><b>'+evdFmt(g.gen)+'</b></td>'+
-      g.sec.map(function(v){return '<td class="n">'+evdFmt(v)+'</td>'}).join("")+'<td><button data-evd-ver="'+attr(g.mid)+'">Detalle</button></td></tr>'}).join(""):vacio(10,"Sin resultados con estos filtros.");
+      Array.apply(null,Array(ns)).map(function(_,i){return '<td class="n">'+(i<g.sec.length?evdFmt(g.sec[i]):"—")+'</td>'}).join("")+'<td><button data-evd-ver="'+attr(g.mid)+'">Detalle</button></td></tr>'}).join(""):vacio(5+ns,"Sin resultados con estos filtros.");
 }
 ["evPer","evDoc"].forEach(function(i){$(i).addEventListener("change",renderEv)});$("evBus").addEventListener("input",renderEv);
 $("evRef").onclick=function(){EVR=null;evCarga()};
@@ -9243,25 +9473,29 @@ function evDetalle(mid){
   $("evrT").textContent=g.doc+" · "+g.nom;
   $("evrI").textContent=(g.plan||"")+(g.cuat?" · cuatrimestre "+g.cuat:"")+" · "+(g.per||"")+" · "+g.R.length+" de "+g.al+" alumnos respondieron";
   if(!g.R.length){$("evrB").innerHTML='<p class="hint">Todavía nadie ha respondido esta evaluación.</p>';$("dEvR").showModal();return}
-  var h='<div class="row"><label>Valoración general<b style="font-size:22px;color:var(--ink)">'+evdFmt(g.gen)+' <span class="hint">de 5 · '+esc(evdNom(g.gen))+'</span></b></label><label>Promedio de los 20 aspectos<b style="font-size:22px;color:var(--ink)">'+evdFmt(g.tot)+'</b></label></div>';
+  var h='<div class="row"><label>Valoración general<b style="font-size:22px;color:var(--ink)">'+evdFmt(g.gen)+' <span class="hint">de 5 · '+esc(evdNom(g.gen))+'</span></b></label><label>Promedio de los '+evdTotal(g.E)+' aspectos<b style="font-size:22px;color:var(--ink)">'+evdFmt(g.tot)+'</b></label></div>';
   h+='<p class="hint" style="margin:4px 0 8px">Valoración general: '+[5,4,3,2,1].map(function(v){return v+"→"+g.R.filter(function(x){return x.g===v}).length}).join(" · ")+' (calificación → respuestas)</p>';
-  EVD_SEC.forEach(function(s,si){
+  var off=0;
+  g.E.secciones.forEach(function(s,si){
     h+='<h3 class="evd-h">'+esc(s.t)+' <span class="hint">· promedio '+evdFmt(g.sec[si])+'</span></h3>';
     s.a.forEach(function(a,ai){
-      var p=evdProm(g.R.map(function(x){return x.r[si*4+ai]}));
+      var p=evdProm(g.R.map(function(x){return x.r[off+ai]}));
       h+='<div class="evr-f"><span>'+esc(a)+'</span><span class="evr-b"><i style="width:'+Math.round(p*20)+'%"></i></span><b>'+evdFmt(p)+'</b></div>';
     });
+    off+=s.a.length;
   });
-  [["fort","Fortalezas"],["mej","Aspectos por mejorar"],["com","Comentarios o sugerencias"]].forEach(function(c){
-    var t=g.R.map(function(x){return x[c[0]]}).filter(Boolean);
+  g.E.abiertas.map(function(k){return [k.k,k.t]}).forEach(function(c){
+    var t=g.R.map(function(x){return evdAbs(x)[c[0]]}).filter(Boolean);
     h+='<h3 class="evd-h">'+c[1]+' <span class="hint">· '+t.length+'</span></h3>'+(t.length?'<ul class="evr-c">'+t.map(function(x){return '<li>'+esc(x)+'</li>'}).join("")+'</ul>':'<p class="hint">Sin comentarios.</p>');
   });
   $("evrB").innerHTML=h;$("dEvR").showModal();
 }
 $("evrCls").onclick=function(){$("dEvR").close()};
 $("evCsv").onclick=function(){
-  var L=evFiltra(evFilas()),h=["Periodo","Plan","Cuatrimestre","Asignatura","Docente","Respuestas","Alumnos","Valoración general","Promedio 20 aspectos"].concat(EVD_SEC.map(function(s){return s.t})),o=[h.map(csvq).join(",")];
-  L.forEach(function(g){o.push([g.per,g.plan,g.cuat,g.nom,g.doc,g.R.length,g.al,evdFmt(g.gen),evdFmt(g.tot)].concat(g.sec.map(evdFmt)).map(csvq).join(","))});
+  var L=evFiltra(evFilas()),ns=L.reduce(function(m,g){return Math.max(m,g.sec.length)},0),tit=[];
+  L.forEach(function(g){g.E.secciones.forEach(function(s,i){if(!tit[i])tit[i]=s.t})});
+  var h=["Periodo","Plan","Cuatrimestre","Asignatura","Docente","Respuestas","Alumnos","Valoración general","Promedio de aspectos"].concat(Array.apply(null,Array(ns)).map(function(_,i){return tit[i]||("Sección "+(i+1))})),o=[h.map(csvq).join(",")];
+  L.forEach(function(g){o.push([g.per,g.plan,g.cuat,g.nom,g.doc,g.R.length,g.al,evdFmt(g.gen),evdFmt(g.tot)].concat(Array.apply(null,Array(ns)).map(function(_,i){return i<g.sec.length?evdFmt(g.sec[i]):""})).map(csvq).join(","))});
   saveFile("evaluacion-docente.csv","﻿"+o.join("\n"));
 };
 $("poBody").addEventListener("click",function(e){var id=e.target.dataset&&e.target.dataset.evd;if(id)abreEvd(id)});

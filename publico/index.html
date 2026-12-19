@@ -565,7 +565,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
     </div>
     <div id="mChoq"></div>
     <h2 style="margin-top:12px">Calendario escolar</h2>
-    <div class="bar"><select id="mFPer" aria-label="Periodo"></select><select id="mFPlan" aria-label="Plan de estudios"></select><button id="mPdf" title="Planeación completa del periodo: grupos, horarios, docentes y evaluaciones">Descargar PDF</button><button id="mPdfC" title="Compartir el PDF por WhatsApp, correo u otra aplicación">Compartir PDF</button><button id="mPre" title="Agrega al calendario del periodo las materias del plan que les tocan a sus grupos">Cargar materias del periodo</button></div><p class="hint" id="mPreMsg" style="margin:4px 0"></p>
+    <div class="bar"><select id="mFPer" aria-label="Periodo"></select><select id="mFPlan" aria-label="Plan de estudios"></select><button id="mPdf" title="Planeación completa del periodo: grupos, horarios, docentes y evaluaciones">Descargar PDF</button><button id="mPdfC" title="Compartir el PDF por WhatsApp, correo u otra aplicación">Compartir PDF</button><button id="mPre" title="Agrega al calendario del periodo las materias del plan que les tocan a sus grupos">Cargar materias del periodo</button><button id="mXls" class="need-admin" title="Descarga un Excel con las asignaturas de cada plan y cuatrimestre, los docentes en lista y avisos de choques">Plantilla de horarios (Excel)</button><button id="mXin" class="need-admin" title="Sube la plantilla llenada; verás una vista previa antes de guardar">Importar horarios (Excel)</button><input type="file" id="mXf" hidden accept=".xlsx"></div><p class="hint" id="mPreMsg" style="margin:4px 0"></p>
     <div class="wrap"><table style="min-width:760px"><thead><tr><th>Periodo</th><th>Plan</th><th>Asignatura</th><th>Docente</th><th>Horario</th><th>Evaluación</th><th>Aula</th><th></th></tr></thead><tbody id="mTb"></tbody></table></div>
   </div>
   <div id="eD" hidden>
@@ -1420,6 +1420,25 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
   <div class="bar" style="margin:6px 0"><button id="enAddAb">Agregar pregunta abierta</button></div>
   <p class="hint" id="enMsg" role="status" style="min-height:1.4em"></p>
   <div class="bar" style="margin:0"><button class="p" id="enOk">Guardar</button><button id="enVer">Vista previa</button><span class="grow"></span><button id="enCan">Cerrar</button></div>
+</dialog>
+
+<dialog id="dHp" style="width:min(540px,98vw)">
+  <h2>Plantilla de horarios (Excel)</h2>
+  <p class="hint">Descarga un archivo con las asignaturas de cada plan y cuatrimestre, la lista de docentes, la fecha de evaluación y la propuesta de horario del periodo anterior. Se marca en rojo cuando un docente se traslapa.</p>
+  <div class="row"><label>Periodo<select id="hpPer"></select></label><label>Plan de estudios<select id="hpPlan"></select></label>
+  <label class="full">Qué incluir<select id="hpModo"><option value="g">Solo los cuatrimestres que tienen grupo en el periodo</option><option value="t">Todos los cuatrimestres del plan</option></select></label></div>
+  <p class="hint" id="hpGrNota"></p><p class="hint" id="hpMsg" role="status" style="min-height:1.3em"></p>
+  <div class="bar" style="margin:0"><button class="p" id="hpOk">Descargar plantilla</button><span class="grow"></span><button id="hpCan">Cerrar</button></div>
+</dialog>
+<dialog id="dHx" style="width:min(1000px,98vw)">
+  <h2>Importar horarios desde Excel</h2>
+  <p class="hint" id="hxArch"></p>
+  <div id="hxRes" style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0"></div>
+  <p class="hint" style="margin:0 0 6px">Los renglones con error o con choque de docente <b>no se importan</b>; corrige el archivo y vuelve a importarlo (no se duplica nada). Los avisos de aula o grupo sí se importan.</p>
+  <label style="flex-direction:row;align-items:center;gap:6px;color:var(--ink);margin:0 0 6px"><input type="checkbox" id="hxProb" style="width:auto"> Mostrar solo renglones con problemas</label>
+  <div class="wrap" style="max-height:48vh;overflow:auto"><table style="min-width:760px"><thead><tr><th class="n">Fila</th><th>Plan · cuat.</th><th>Asignatura</th><th>Docente</th><th>Horario</th><th>Resultado</th></tr></thead><tbody id="hxTb"></tbody></table></div>
+  <p class="hint" id="hxMsg" role="status" style="min-height:1.3em"></p>
+  <div class="bar" style="margin:0"><button class="p" id="hxOk">Importar</button><span class="grow"></span><button id="hxCan">Cancelar</button></div>
 </dialog>
 
 <dialog id="dEvR" style="width:min(860px,98vw)">
@@ -4908,10 +4927,11 @@ function mismoGrupoMat(a,b){
   function pares(m){return [[m.plan,String(m.cuat)]].concat(fusDe(m).map(function(f){return [f.plan,String(f.cuat)]}))}
   var A=pares(a),B=pares(b);return A.some(function(x){return B.some(function(y){return x[0]===y[0]&&x[1]===y[1]})});
 }
-function choques(solo){
-  var K=Object.keys(MAT).filter(function(k){var m=MAT[k];return m&&m.per&&hMin(m.ini)!==null&&hMin(m.fin)!==null&&hMin(m.fin)>hMin(m.ini)}),out=[],i,j;
+function choques(solo){return choquesEn(MAT,solo)}
+function choquesEn(M,solo){
+  var K=Object.keys(M).filter(function(k){var m=M[k];return m&&m.per&&hMin(m.ini)!==null&&hMin(m.fin)!==null&&hMin(m.fin)>hMin(m.ini)}),out=[],i,j;
   for(i=0;i<K.length;i++)for(j=i+1;j<K.length;j++){
-    var a=MAT[K[i]],b=MAT[K[j]];
+    var a=M[K[i]],b=M[K[j]];
     if(a.per!==b.per||(solo&&K[i]!==solo&&K[j]!==solo))continue;
     var ba=blDe(a),bb=blDe(b);if(ba&&bb&&ba!==bb)continue;
     if(!(hMin(a.ini)<hMin(b.fin)&&hMin(b.ini)<hMin(a.fin)))continue;
@@ -4938,7 +4958,7 @@ function renderMat(){
   setOpts($("mFPer"),'<option value="">Todos los periodos</option>'+po.map(function(p){return '<option>'+esc(p)+'</option>'}).join(""));
   setOpts($("mFPlan"),'<option value="">Todos los planes</option>'+PL.map(function(p){return '<option>'+esc(p.k)+'</option>'}).join(""));
   var fp=$("mFPer").value,fl=$("mFPlan").value;
-  $("mPre").hidden=!(ROL==="admin"&&permiso("escolar")==="editar");
+  $("mPre").hidden=!(ROL==="admin"&&permiso("escolar")==="editar");$("mXls").hidden=$("mXin").hidden=$("mPre").hidden;
   var L=Object.keys(MAT).map(function(k){return Object.assign({id:k},MAT[k])}).filter(function(m){return (!fp||m.per===fp)&&(!fl||m.plan===fl)})
     .sort(function(a,b){return po.indexOf(b.per)-po.indexOf(a.per)||String(a.plan).localeCompare(String(b.plan))||ordPlan(a,b)});
   $("mTb").innerHTML=L.length?L.map(function(m){var d=DOC[m.docId];
@@ -4971,6 +4991,343 @@ $("mAdd").onclick=async function(){
   var bl=parseInt($("mBl").value,10);if(bl===1||bl===2)d.bl=bl;
   try{await DBH.doc("materias/"+id).set(d);MAT[id]=d;limpiaMat();renderMat()}catch(e){dberr(e)}
 };
+/* ===================== Horarios desde Excel (plantilla e importación) ===================== */
+/* ---- mini escritor/lector de .xlsx con JSZip (no depende de otras librerías) ---- */
+function xlCol(n){var s="";n++;while(n>0){var r=(n-1)%26;s=String.fromCharCode(65+r)+s;n=Math.floor((n-1)/26)}return s}
+function xlEsc(s){return String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+var XL_E={enc:1,hora:2,fecha:3,ro:4,aviso:5,txt:6,tit:7,wrap:8,cen:9};
+async function xlEscribe(hojas){
+  var Z=await cargaZip();if(!Z)throw new Error("No se pudo cargar el generador de archivos (JSZip).");
+  var z=new Z(),n=hojas.length,i;
+  z.file("[Content_Types].xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+hojas.map(function(h,k){return '<Override PartName="/xl/worksheets/sheet'+(k+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'}).join("")+'</Types>');
+  z.file("_rels/.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+  z.file("xl/_rels/workbook.xml.rels",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+hojas.map(function(h,k){return '<Relationship Id="rId'+(k+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(k+1)+'.xml"/>'}).join("")+'<Relationship Id="rId'+(n+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file("xl/workbook.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'+hojas.map(function(h,k){return '<sheet name="'+xlEsc(h.n)+'" sheetId="'+(k+1)+'" r:id="rId'+(k+1)+'"/>'}).join("")+'</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>');
+  z.file("xl/styles.xml",'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="hh:mm"/><numFmt numFmtId="165" formatCode="yyyy\\-mm\\-dd"/></numFmts><fonts count="4"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF9C0006"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font></fonts><fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F5C4D"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F1F1"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBFBFBF"/></left><right style="thin"><color rgb="FFBFBFBF"/></right><top style="thin"><color rgb="FFBFBFBF"/></top><bottom style="thin"><color rgb="FFBFBFBF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="10"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="1"><dxf><font><color rgb="FF9C0006"/></font><fill><patternFill><bgColor rgb="FFFFC7CE"/></patternFill></fill></dxf></dxfs></styleSheet>');
+  hojas.forEach(function(h,k){
+    var x='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"'+(k===0?' tabSelected="1"':'')+'>'+(h.cong?'<pane ySplit="'+h.cong+'" topLeftCell="A'+(h.cong+1)+'" activePane="bottomLeft" state="frozen"/>':'')+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>';
+    if(h.anchos)x+='<cols>'+h.anchos.map(function(w,c){var oc=(h.oculta||[]).indexOf(c)>-1;return '<col min="'+(c+1)+'" max="'+(c+1)+'" width="'+w+'" customWidth="1"'+(oc?' hidden="1"':'')+'/>'}).join("")+'</cols>';
+    x+='<sheetData>';
+    h.filas.forEach(function(fila,r){
+      x+='<row r="'+(r+1)+'"'+(r===0&&h.altoCab?' ht="'+h.altoCab+'" customHeight="1"':'')+'>';
+      fila.forEach(function(c,ci){
+        if(c===null||c===undefined||c==="")return;
+        var o=(typeof c==="object")?c:{v:c},ref=xlCol(ci)+(r+1),s=o.e?' s="'+XL_E[o.e]+'"':'';
+        if(!o.f&&(o.v===""||o.v===null||o.v===undefined)){x+='<c r="'+ref+'"'+s+'/>';return}
+        if(o.f)x+='<c r="'+ref+'"'+s+' t="str"><f>'+xlEsc(o.f)+'</f></c>';
+        else if(typeof o.v==="number")x+='<c r="'+ref+'"'+s+'><v>'+o.v+'</v></c>';
+        else x+='<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+xlEsc(o.v)+'</t></is></c>';
+      });
+      x+='</row>';
+    });
+    x+='</sheetData>';
+    if(h.filtro)x+='<autoFilter ref="'+h.filtro+'"/>';
+    (h.cf||[]).forEach(function(c,ci){x+='<conditionalFormatting sqref="'+c.rango+'"><cfRule type="expression" dxfId="0" priority="'+(ci+1)+'"><formula>'+xlEsc(c.f)+'</formula></cfRule></conditionalFormatting>'});
+    if(h.vals&&h.vals.length){x+='<dataValidations count="'+h.vals.length+'">'+h.vals.map(function(v){
+      var a='type="'+v.t+'"'+(v.op?' operator="'+v.op+'"':'')+' allowBlank="1" showInputMessage="1" showErrorMessage="1" errorTitle="'+xlEsc(v.et||"Dato no válido")+'" error="'+xlEsc(v.err||"")+'" promptTitle="'+xlEsc(v.pt||"")+'" prompt="'+xlEsc(v.pr||"")+'" sqref="'+v.rango+'"';
+      return '<dataValidation '+a+'><formula1>'+xlEsc(v.f1)+'</formula1>'+(v.f2!==undefined?'<formula2>'+xlEsc(v.f2)+'</formula2>':'')+'</dataValidation>'}).join("")+'</dataValidations>'}
+    x+='<pageMargins left="0.5" right="0.5" top="0.75" bottom="0.75" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>';
+    z.file("xl/worksheets/sheet"+(k+1)+".xml",x);
+  });
+  return z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+}
+async function xlLee(buf){
+  var Z=await cargaZip();if(!Z)throw new Error("No se pudo cargar el lector de archivos (JSZip).");
+  var z=await Z.loadAsync(buf),P=new DOMParser();
+  function txt(n){var f=z.file(n);return f?f.async("string"):Promise.resolve("")}
+  function xml(s){var d=P.parseFromString(s,"application/xml");if(d.getElementsByTagName("parsererror").length)throw new Error("El archivo no es un Excel (.xlsx) válido.");return d}
+  var wbS=await txt("xl/workbook.xml");if(!wbS)throw new Error("El archivo no es un Excel (.xlsx) válido.");
+  var wb=xml(wbS),rel=xml(await txt("xl/_rels/workbook.xml.rels")),dest={};
+  [].forEach.call(rel.getElementsByTagName("Relationship"),function(r){var t=r.getAttribute("Target")||"";dest[r.getAttribute("Id")]=t.charAt(0)==="/"?t.slice(1):"xl/"+t});
+  var ss=[],sx=await txt("xl/sharedStrings.xml");
+  if(sx)[].forEach.call(xml(sx).getElementsByTagName("si"),function(si){var t="";[].forEach.call(si.getElementsByTagName("t"),function(e){if(!e.parentNode||e.parentNode.nodeName!=="rPh")t+=e.textContent});ss.push(t)});
+  var out={};
+  var hs=[].slice.call(wb.getElementsByTagName("sheet"));
+  for(var k=0;k<hs.length;k++){
+    var h=hs[k],p=dest[h.getAttribute("r:id")],s=p?await txt(p):"";if(!s)continue;
+    var d=xml(s),filas=[],maxC=0;
+    [].forEach.call(d.getElementsByTagName("c"),function(c){
+      var m=/^([A-Z]+)(\d+)$/.exec(c.getAttribute("r")||"");if(!m)return;
+      var ci=0;for(var q=0;q<m[1].length;q++)ci=ci*26+(m[1].charCodeAt(q)-64);ci--;var ri=parseInt(m[2],10)-1,t=c.getAttribute("t"),ve=c.getElementsByTagName("v")[0],v=null;
+      if(t==="inlineStr"){v="";[].forEach.call(c.getElementsByTagName("t"),function(e){v+=e.textContent})}
+      else if(ve){var raw=ve.textContent;if(t==="s")v=ss[parseInt(raw,10)]||"";else if(t==="str"||t==="e")v=t==="e"?null:raw;else if(t==="b")v=raw==="1";else{v=parseFloat(raw);if(isNaN(v))v=raw}}
+      if(v===null||v==="")return;
+      (filas[ri]=filas[ri]||[])[ci]=v;if(ci+1>maxC)maxC=ci+1;
+    });
+    for(var r=0;r<filas.length;r++){filas[r]=filas[r]||[];for(var c2=0;c2<maxC;c2++)if(filas[r][c2]===undefined)filas[r][c2]=null}
+    out[h.getAttribute("name")]=filas;
+  }
+  return out;
+}
+/* ---- conversiones de hora y fecha ---- */
+function hxP2(n){return (n<10?"0":"")+n}
+function hxHoraX(t){var m=hMin(t);return m===null?"":m/1440}
+function hxFechaX(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(iso||"");return m?Math.round((Date.UTC(+m[1],+m[2]-1,+m[3])-Date.UTC(1899,11,30))/86400000):""}
+function hxHora(v){
+  if(v===null||v===undefined||v==="")return {v:""};
+  if(typeof v==="number"){if(v>=0&&v<1){var mm=Math.round(v*1440);if(mm>=1440)return {e:1};return {v:hxP2(Math.floor(mm/60))+":"+hxP2(mm%60)}}return {e:1}}
+  var m=/^(\d{1,2})[:.h](\d{2})(?::\d{2})?\s*([ap])?\.?\s*m?\.?$/i.exec(String(v).trim());if(!m)return {e:1};
+  var h=+m[1],mi=+m[2];if(m[3]){var pm=m[3].toLowerCase()==="p";if(h<1||h>12)return {e:1};h=h%12+(pm?12:0)}
+  if(h>23||mi>59)return {e:1};return {v:hxP2(h)+":"+hxP2(mi)};
+}
+function hxFecha(v){
+  if(v===null||v===undefined||v==="")return {v:""};
+  function ok(y,mo,d){var t=new Date(Date.UTC(y,mo-1,d));return t.getUTCFullYear()===y&&t.getUTCMonth()===mo-1&&t.getUTCDate()===d?y+"-"+hxP2(mo)+"-"+hxP2(d):null}
+  if(typeof v==="number"){if(v<20000||v>80000)return {e:1};var t=new Date(Date.UTC(1899,11,30)+Math.round(v)*86400000);return {v:t.getUTCFullYear()+"-"+hxP2(t.getUTCMonth()+1)+"-"+hxP2(t.getUTCDate())}}
+  var s=String(v).trim(),m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s),r;
+  if(m){r=ok(+m[1],+m[2],+m[3]);return r?{v:r}:{e:1}}
+  m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/.exec(s);
+  if(m){var y=+m[3];if(y<100)y+=2000;r=ok(y,+m[2],+m[1]);return r?{v:r}:{e:1}}
+  return {e:1};
+}
+/* ---- plantilla ---- */
+var HX_COLS=["Periodo","Plan de estudios","Cuatrimestre","Asignatura","Grupo (opcional)","Docente","Bloque (1 o 2)","Hora de inicio","Hora de fin","Aula","Fecha de evaluación","Aviso","Nota","ID (no modificar)"];
+function hxPlanes(plan){return PL.map(function(p){return p.k}).filter(function(k){return !plan||k===plan})}
+function hxCuats(plan){var o={};catItems(plan).forEach(function(i){o[i.cuat]=1});return Object.keys(o).map(Number).sort(function(a,b){return a-b})}
+function hxFilas(per,plan,todos){
+  var gp={},filas=[],usados={},planes=hxPlanes(plan);
+  Object.keys(GRP).forEach(function(k){var g=GRP[k];if(g.per===per&&g.plan&&g.cuat)gp[g.plan+"\u0001"+g.cuat]=1});
+  var prop={};calPlanPrecarga(per).nuevas.forEach(function(x){prop[x.d.plan+"\u0001"+x.d.cuat+"\u0001"+nz(x.d.nom)]=x});
+  planes.forEach(function(pl){
+    var cs=todos?hxCuats(pl):Object.keys(gp).filter(function(k){return k.split("\u0001")[0]===pl}).map(function(k){return +k.split("\u0001")[1]}).sort(function(a,b){return a-b});
+    var cat=catItems(pl).slice().sort(ordPlan);
+    cs.forEach(function(cu){
+      var vistos={};
+      cat.filter(function(i){return i.cuat===cu}).forEach(function(it){
+        var n1=nz(it.nom),ms=Object.keys(MAT).filter(function(k){var m=MAT[k];if(m.per!==per)return false;var mp=matParaPlan(m,pl);return mp&&mp.cuat===cu&&nz(mp.nom)===n1});
+        if(ms.length){ms.sort(function(a,b){return String((GRP[MAT[a].grId]||{}).num||"").localeCompare(String((GRP[MAT[b].grId]||{}).num||""),undefined,{numeric:true})});
+          ms.forEach(function(k){vistos[k]=1;if(MAT[k].plan===pl&&!usados[k]){usados[k]=1;filas.push(hxFilaDe(k,MAT[k],""))}})}
+        else{var pr=prop[pl+"\u0001"+cu+"\u0001"+n1];
+          var d=pr?pr.d:{per:per,plan:pl,cuat:cu,nom:it.nom,docId:"",ini:"",fin:"",aula:"",ev:"",bl:0};
+          filas.push(hxFilaDe(null,d,pr?(pr.copia?"Nueva: propuesta copiada del periodo anterior; revísala.":"Nueva: falta en el calendario."):"Nueva: falta en el calendario."))}
+      });
+      Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===per&&m.plan===pl&&m.cuat===cu&&!vistos[k]&&!usados[k]}).sort(function(a,b){return nz(MAT[a].nom).localeCompare(nz(MAT[b].nom))}).forEach(function(k){usados[k]=1;filas.push(hxFilaDe(k,MAT[k],"Asignatura que no está en el plan de estudios."))});
+    });
+  });
+  Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===per&&!usados[k]&&planes.indexOf(m.plan)>-1}).sort(function(a,b){return String(MAT[a].plan).localeCompare(String(MAT[b].plan))||MAT[a].cuat-MAT[b].cuat||nz(MAT[a].nom).localeCompare(nz(MAT[b].nom))}).forEach(function(k){usados[k]=1;filas.push(hxFilaDe(k,MAT[k],"Cuatrimestre sin grupo en el periodo."))});
+  return filas;
+}
+function hxFilaDe(id,m,nota){
+  var f=fusDe(m),g=m.grId&&GRP[m.grId]?String(GRP[m.grId].num):"",b=m.bl===1||m.bl===2?m.bl:(id?blDe(m):(m.bl||0));
+  if(f.length)nota=(nota?nota+" ":"")+"Fusionada con "+f.map(function(x){return x.plan+" cuat. "+x.cuat}).join(", ")+" (la fusión no se modifica desde Excel).";
+  return {id:id,per:m.per,plan:m.plan,cuat:m.cuat,nom:m.nom,gr:g,doc:m.docId&&DOC[m.docId]?DOC[m.docId].nombre:"",bl:b||"",ini:m.ini||"",fin:m.fin||"",aula:m.aula||"",ev:m.ev||"",nota:nota||""};
+}
+async function hxPlantilla(per,plan,todos){
+  var F=hxFilas(per,plan,todos),extra=60,N=F.length+1+extra,c;
+  function fAviso(r){return 'IF(OR($F'+r+'="",$H'+r+'="",$I'+r+'=""),"",IF(SUMPRODUCT(($A$2:$A$'+N+'=$A'+r+')*($F$2:$F$'+N+'=$F'+r+')*($H$2:$H$'+N+'<>"")*($I$2:$I$'+N+'<>"")*($H$2:$H$'+N+'<$I'+r+')*($I$2:$I$'+N+'>$H'+r+')*((($G$2:$G$'+N+'=$G'+r+')+($G$2:$G$'+N+'="")+($G'+r+'="")>0))*(ROW($F$2:$F$'+N+')<>ROW()))>0,"⚠ Choque de docente",""))'}
+  var filas=[HX_COLS.map(function(h){return {v:h,e:"enc"}})];
+  F.forEach(function(f,i){var r=i+2;
+    filas.push([{v:f.per,e:"ro"},{v:f.plan,e:"ro"},{v:f.cuat,e:"cen"},{v:f.nom,e:f.id?"ro":"txt"},{v:f.gr,e:"cen"},{v:f.doc,e:"txt"},{v:f.bl===""?"":f.bl,e:"cen"},{v:hxHoraX(f.ini),e:"hora"},{v:hxHoraX(f.fin),e:"hora"},{v:f.aula,e:"txt"},{v:hxFechaX(f.ev),e:"fecha"},{f:fAviso(r),e:"aviso"},{v:f.nota,e:"wrap"},{v:f.id||"",e:"ro"}])});
+  for(c=0;c<extra;c++){var r2=F.length+2+c;filas.push([{v:"",e:"txt"},{v:"",e:"txt"},{v:"",e:"cen"},{v:"",e:"txt"},{v:"",e:"cen"},{v:"",e:"txt"},{v:"",e:"cen"},{v:"",e:"hora"},{v:"",e:"hora"},{v:"",e:"txt"},{v:"",e:"fecha"},{f:fAviso(r2),e:"aviso"}])}
+  var docs=Object.keys(DOC).map(function(k){return DOC[k]}).sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre))});
+  var hojaD=[[{v:"Docente",e:"enc"},{v:"Especialidad",e:"enc"},{v:"Teléfono",e:"enc"}]].concat(docs.map(function(d){return [{v:d.nombre,e:"txt"},{v:d.esp||"",e:"txt"},{v:d.tel||"",e:"txt"}]}));
+  var ins=["Plantilla de horarios · "+per,"",
+    "1. Cada renglón es una asignatura de un plan y cuatrimestre. Las que ya están en el calendario traen sus datos; las marcadas «Nueva» traen una propuesta (docente, horario y aula del periodo anterior) que debes revisar.",
+    "2. Docente: elígelo de la lista desplegable (hoja «Docentes»). Si falta, regístralo primero en Control escolar > Docentes.",
+    "3. Las clases son los sábados. Escribe las horas en formato de 24 horas (por ejemplo 09:00 y 11:00); la hora de fin debe ser posterior a la de inicio.",
+    "4. Bloque: 1 o 2 (primer o segundo bloque del periodo). Si lo dejas vacío, se toma según la fecha de evaluación.",
+    "5. Fecha de evaluación: una fecha de Excel o AAAA-MM-DD.",
+    "6. Grupo (opcional): número del grupo cuando la asignatura es solo para ese grupo. Si dos grupos del mismo plan y cuatrimestre llevan distinto docente, duplica el renglón y escribe el número de cada grupo.",
+    "7. La columna «Aviso» se marca en rojo cuando el mismo docente se traslapa con otra clase del periodo en el mismo bloque. Al importar, la plataforma NO guarda los renglones que chocan: corrige la hora, el bloque o el docente.",
+    "8. No cambies Periodo, Plan, Cuatrimestre, Asignatura ni la columna ID de los renglones que ya existen. Para agregar una asignatura nueva escribe un renglón sin ID (con el periodo, plan y cuatrimestre).",
+    "9. Los renglones que quites del archivo no se borran del calendario; los renglones nuevos sin ningún dato de horario se omiten.",
+    "10. Al terminar: Control escolar > Calendario > «Importar horarios (Excel)». Verás una vista previa antes de guardar."].map(function(t,i){return [i===0?{v:t,e:"tit"}:{v:t,e:"wrap"}]});
+  var vals=[
+    {t:"list",rango:"F2:F"+N,f1:"Docentes!$A$2:$A$"+Math.max(2,docs.length+30),et:"Docente no registrado",err:"Elige un docente de la lista. Si falta, regístralo en Control escolar > Docentes.",pt:"Docente",pr:"Elige de la lista."},
+    {t:"list",rango:"G2:G"+N,f1:'"1,2"',et:"Bloque",err:"Escribe 1 o 2.",pt:"Bloque",pr:"1 = primer bloque, 2 = segundo bloque."},
+    {t:"time",op:"between",rango:"H2:I"+N,f1:"0",f2:"0.999988",et:"Hora no válida",err:"Escribe la hora como 09:00 (24 horas).",pt:"Hora",pr:"Formato 24 horas, por ejemplo 09:00."},
+    {t:"date",op:"greaterThan",rango:"K2:K"+N,f1:"36526",et:"Fecha no válida",err:"Escribe una fecha, por ejemplo 2027-04-24.",pt:"Fecha de evaluación",pr:"AAAA-MM-DD."}
+  ];
+  var blob=await xlEscribe([
+    {n:"Horarios",filas:filas,anchos:[13,26,8,40,10,32,9,10,10,16,14,22,38,12],oculta:[13],cong:1,altoCab:34,filtro:"A1:N"+N,cf:[{rango:"A2:K"+N,f:'$L2<>""'}],vals:vals},
+    {n:"Docentes",filas:hojaD,anchos:[36,26,16],cong:1},
+    {n:"Instrucciones",filas:ins,anchos:[130]}
+  ]);
+  return {blob:blob,n:F.length};
+}
+/* ---- importación ---- */
+var HXPLAN=null;
+function hxColumnas(cab){
+  var m={},n=cab.map(function(x){return nz(x==null?"":x)});
+  function f(){var a=[].slice.call(arguments);for(var i=0;i<n.length;i++)for(var j=0;j<a.length;j++)if(n[i].indexOf(a[j])===0)return i;return -1}
+  m.per=f("periodo");m.plan=f("plan");m.cuat=f("cuatrimestre");m.nom=f("asignatura");m.gr=f("grupo");m.doc=f("docente");m.bl=f("bloque");m.ini=f("hora de inicio","hora inicio");m.fin=f("hora de fin","hora fin");m.aula=f("aula");m.ev=f("fecha de evaluacion","evaluacion");m.id=f("id");
+  return m;
+}
+function hxTxt(v){return v==null?"":String(v).trim()}
+function hxAnaliza(aoa){
+  var res={filas:[],resumen:{},error:""};
+  if(!aoa||aoa.length<2){res.error="La hoja «Horarios» está vacía.";return res}
+  var C=hxColumnas(aoa[0]),falta=["per","plan","cuat","nom"].filter(function(k){return C[k]<0});
+  if(falta.length){res.error="No se encontraron las columnas obligatorias (Periodo, Plan de estudios, Cuatrimestre, Asignatura). Usa la plantilla descargada de la plataforma.";return res}
+  var po=periodos(),docs={},planes={},llaves={},ids={};
+  Object.keys(DOC).forEach(function(k){var n=nz(DOC[k].nombre);docs[n]=docs[n]?"dup":k});
+  PL.forEach(function(p){planes[nz(p.k)]=p.k});
+  function cel(r,k){return C[k]<0?null:r[C[k]]}
+  for(var i=1;i<aoa.length;i++){
+    var r=aoa[i]||[],vacia=!r.some(function(x,ci){return x!==null&&x!==""&&ci!==C.id&&String(x).indexOf("Choque")<0&&ci<=Math.max(C.ev,C.aula,C.fin,C.nom)});
+    if(vacia)continue;
+    var o={fila:i+1,errores:[],avisos:[],cambios:[],id:null,nuevo:false,omitida:false},per=hxTxt(cel(r,"per")),plan=hxTxt(cel(r,"plan")),cu=cel(r,"cuat"),nom=hxTxt(cel(r,"nom")),gr=hxTxt(cel(r,"gr"));
+    o.per=per;o.nom=nom;o.gr=gr;
+    if(!per)o.errores.push("Falta el periodo.");else if(po.indexOf(per)<0)o.errores.push("El periodo «"+per+"» no es válido (ejemplo: Sep–Dic 2026).");
+    var pk=planes[nz(plan)];if(!plan)o.errores.push("Falta el plan de estudios.");else if(!pk)o.errores.push("El plan «"+plan+"» no existe en la plataforma.");o.plan=pk||plan;
+    var cn=parseInt(cu,10);if(!(cn>=1&&cn<=20&&String(cn)===hxTxt(cu).replace(/\.0+$/,"")))o.errores.push("El cuatrimestre debe ser un número.");o.cuat=cn||cu;
+    if(!nom)o.errores.push("Falta la asignatura.");
+    var idv=hxTxt(cel(r,"id")),ex=null;
+    if(idv){ex=MAT[idv]&&MAT[idv].per===per?idv:null;if(!ex&&!o.errores.length)o.errores.push("El ID del renglón no corresponde a una asignatura de "+per+" (¿se cambió el periodo?).")}
+    /* grupo */
+    var gid="";
+    if(gr&&pk&&cn&&per&&!o.errores.length){var gs=gruposPlan(pk,per,cn).filter(function(g){return String(g.num)===gr.replace(/\.0+$/,"")});if(gs.length)gid=gs[0].id;else o.errores.push("El grupo «"+gr+"» no existe en "+pk+", cuatrimestre "+cn+", "+per+".")}
+    /* docente */
+    var dn=hxTxt(cel(r,"doc")),dId="";
+    if(dn){var dd=docs[nz(dn)];if(!dd)o.errores.push("El docente «"+dn+"» no está registrado (Control escolar > Docentes).");else if(dd==="dup")o.errores.push("Hay dos docentes con el nombre «"+dn+"»: cambia uno de los nombres.");else dId=dd}
+    o.doc=dn;o.docId=dId;
+    /* bloque, horas, fecha */
+    var bv=cel(r,"bl"),bl=0;
+    if(bv!==null&&bv!==""){var bn=parseInt(bv,10);if(bn===1||bn===2)bl=bn;else o.errores.push("El bloque debe ser 1 o 2.")}
+    var hi=hxHora(cel(r,"ini")),hf=hxHora(cel(r,"fin"));
+    if(hi.e)o.errores.push("La hora de inicio no es válida (usa 09:00).");if(hf.e)o.errores.push("La hora de fin no es válida (usa 11:00).");
+    var ini=hi.v||"",fin=hf.v||"";
+    if(!hi.e&&!hf.e){if((ini&&!fin)||(!ini&&fin))o.errores.push("Captura la hora de inicio y la de fin, o deja ambas vacías.");else if(ini&&hMin(fin)<=hMin(ini))o.errores.push("La hora de fin debe ser posterior a la de inicio.")}
+    var fe=hxFecha(cel(r,"ev"));if(fe.e)o.errores.push("La fecha de evaluación no es válida (AAAA-MM-DD).");
+    var aula=hxTxt(cel(r,"aula"));
+    o.bl=bl;o.ini=ini;o.fin=fin;o.ev=fe.v||"";o.aula=aula;
+    if(fe.v&&per&&po.indexOf(per)>-1){var mes=+fe.v.slice(5,7),ms=/^Sep/.test(per)?[9,10,11,12]:/^Ene/.test(per)?[1,2,3,4]:[5,6,7,8];if(ms.indexOf(mes)<0)o.avisos.push("La fecha de evaluación no cae en los meses de "+per+".")}
+    /* ¿existe? */
+    if(!o.errores.length){
+      if(!ex){ex=Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===per&&m.plan===pk&&m.cuat===cn&&nz(m.nom)===nz(nom)&&String((GRP[m.grId]&&GRP[m.grId].num)||"")===(gid?String(GRP[gid].num):"")})[0]||null;if(ex&&idv)o.errores.push("El ID no coincide con el renglón.")}
+      else{var m0=MAT[ex];if(m0.plan!==pk||m0.cuat!==cn||nz(m0.nom)!==nz(nom))o.errores.push("No se puede cambiar el plan, el cuatrimestre ni el nombre de una asignatura existente desde Excel (hazlo en el calendario).")}
+    }
+    if(!o.errores.length){
+      var lk=per+"|"+pk+"|"+cn+"|"+nz(nom)+"|"+gid;
+      if(ex&&ids[ex])o.errores.push("Este renglón repite la asignatura del renglón "+ids[ex]+".");
+      else if(!ex&&llaves[lk])o.errores.push("Este renglón repite la asignatura del renglón "+llaves[lk]+".");
+      if(ex)ids[ex]=o.fila;else llaves[lk]=o.fila;
+    }
+    if(!o.errores.length){
+      o.id=ex;o.nuevo=!ex;o.grId=gid;
+      if(ex){
+        var m=MAT[ex];
+        if(m.docId!==dId&&!(dId===""&&!m.docId))o.cambios.push("docente");
+        if((m.ini||"")!==ini||(m.fin||"")!==fin)o.cambios.push("horario");
+        if(bl&&blDe(m)!==bl)o.cambios.push("bloque");
+        if((m.aula||"")!==aula)o.cambios.push("aula");
+        if((m.ev||"")!==o.ev)o.cambios.push("evaluación");
+        if((m.grId&&GRP[m.grId]?m.grId:"")!==gid)o.cambios.push("grupo");
+        var d=Object.assign({},m);d.docId=dId;d.ini=ini;d.fin=fin;d.aula=aula;d.ev=o.ev;
+        if(bl&&blDe(m)!==bl)d.bl=bl;
+        if(gid)d.grId=gid;else delete d.grId;
+        o.d=d;
+      }else{
+        if(!dId&&!ini&&!fin&&!aula&&!o.ev){o.omitida=true}
+        var d2={per:per,plan:pk,cuat:cn,nom:nom,docId:dId,dias:["Sáb"],ini:ini,fin:fin,aula:aula,ev:o.ev};
+        if(bl)d2.bl=bl;if(gid)d2.grId=gid;o.d=d2;
+        if(!catItems(pk).some(function(it){return it.cuat===cn&&nz(it.nom)===nz(nom)}))o.avisos.push("La asignatura no está en el plan de estudios.");
+      }
+    }
+    res.filas.push(o);
+  }
+  hxChoques(res);
+  var R={nuevas:0,actualizadas:0,sinCambios:0,omitidas:0,errores:0,choques:0};
+  res.filas.forEach(function(o){
+    if(o.errores.length){o.estado="error";R.errores++;if(o.choque)R.choques++}
+    else if(o.omitida){o.estado="omitida";R.omitidas++}
+    else if(o.nuevo){o.estado="nueva";R.nuevas++}
+    else if(o.cambios.length){o.estado="actualiza";R.actualizadas++}
+    else{o.estado="igual";R.sinCambios++}
+  });
+  res.resumen=R;return res;
+}
+function hxChoques(res){
+  /* Choques de docente (bloquean) con el calendario resultante; aula y grupo solo avisan */
+  var cand=res.filas.filter(function(o){return !o.errores.length&&!o.omitida&&o.d&&(o.nuevo||o.cambios.length)});
+  var pers={};cand.forEach(function(o){pers[o.per]=1});
+  Object.keys(pers).forEach(function(per){
+    function arma(excluir){
+      var M={};Object.keys(MAT).forEach(function(k){if(MAT[k].per===per)M[k]=MAT[k]});
+      cand.forEach(function(o){if(o.per!==per||excluir[o.fila])return;var k=o.id||("hx"+o.fila);M[k]=o.d;o.k=k});
+      return M;
+    }
+    var ex={},clave={};cand.forEach(function(o){if(o.per===per)clave[o.id||("hx"+o.fila)]=o});
+    var M0={};Object.keys(MAT).forEach(function(k){if(MAT[k].per===per)M0[k]=MAT[k]});
+    var base={};choquesEn(M0).forEach(function(c){if(c.t==="Docente")base[c.a+"|"+c.b]=1});
+    var M=arma(ex),L=choquesEn(M);
+    L.filter(function(c){return c.t==="Docente"}).forEach(function(c){
+      [c.a,c.b].forEach(function(k){var o=clave[k];if(!o)return;
+        if(base[c.a+"|"+c.b]&&!o.nuevo&&!(o.cambios.indexOf("docente")>-1||o.cambios.indexOf("horario")>-1||o.cambios.indexOf("bloque")>-1))return;   /* choque que ya existía y esta fila no lo toca */
+        var otro=k===c.a?c.b:c.a,mo=M[otro];
+        o.errores.push("Choque de docente: "+c.quien+" ya tiene «"+mo.nom+"» ("+mo.plan+" cuat. "+mo.cuat+", "+mo.ini+"–"+mo.fin+") en el mismo horario.");o.choque=true;ex[o.fila]=1})
+    });
+    var M2=arma(ex),L2=choquesEn(M2).filter(function(c){return c.t!=="Docente"}),cl2={};
+    cand.forEach(function(o){if(o.per===per&&!ex[o.fila])cl2[o.id||("hx"+o.fila)]=o});
+    L2.forEach(function(c){[c.a,c.b].forEach(function(k){var o=cl2[k];if(!o)return;var mo=M2[k===c.a?c.b:c.a];o.avisos.push(c.t+" «"+c.quien+"»: se traslapa con «"+mo.nom+"» ("+mo.plan+" cuat. "+mo.cuat+").")})});
+  });
+}
+function hxHorTxt(o){return o.ini&&o.fin?"Sáb "+o.ini+"–"+o.fin+(o.bl?" · bloque "+o.bl:""):(o.bl?"Bloque "+o.bl:"Sin horario")}
+function hxPinta(){
+  var R=HXPLAN.res,r=R.resumen,sol=$("hxProb").checked,
+      aplica=R.filas.filter(function(o){return !o.errores.length&&!o.omitida&&(o.nuevo||o.cambios.length)}).length;
+  $("hxRes").innerHTML=[["Nuevas",r.nuevas,"var(--ok)"],["Actualizadas",r.actualizadas,"var(--ok)"],["Sin cambios",r.sinCambios,"var(--muted)"],["Omitidas",r.omitidas,"var(--muted)"],["Con errores",r.errores,r.errores?"var(--bad)":"var(--muted)"],["Choques de docente",r.choques,r.choques?"var(--bad)":"var(--muted)"]].map(function(x){return '<span class="tag" style="border-color:'+x[2]+';color:'+x[2]+'"><b>'+x[1]+'</b> '+x[0]+'</span>'}).join(" ");
+  var L=R.filas.filter(function(o){return !sol||o.estado==="error"||o.avisos.length});
+  $("hxTb").innerHTML=L.length?L.map(function(o){
+    var est=o.estado==="error"?'<span style="color:var(--bad)">✖ '+o.errores.map(esc).join(" ")+'</span>':o.estado==="nueva"?'<span style="color:var(--ok)">Nueva</span>':o.estado==="actualiza"?'<span style="color:var(--ok)">Actualiza: '+o.cambios.join(", ")+'</span>':o.estado==="omitida"?'<span class="hint">Omitida (sin datos de horario)</span>':'<span class="hint">Sin cambios</span>';
+    if(o.avisos.length)est+='<br><span style="color:var(--warn)">⚠ '+o.avisos.map(esc).join(" ")+'</span>';
+    return '<tr><td class="n">'+o.fila+'</td><td>'+esc(o.plan||"")+' · '+esc(o.cuat||"")+'</td><td>'+esc(o.nom||"")+(o.gr?' <span class="hint">· grupo '+esc(o.gr)+'</span>':'')+'</td><td>'+esc(o.doc||"Sin asignar")+'</td><td>'+esc(hxHorTxt(o))+(o.ev?'<br><span class="hint">Evaluación '+esc(fd(o.ev))+'</span>':'')+'</td><td style="white-space:normal;min-width:240px">'+est+'</td></tr>'}).join(""):vacio(6,"No hay renglones con ese filtro.");
+  $("hxOk").disabled=!aplica;$("hxOk").textContent=aplica?"Importar "+aplica+(aplica===1?" renglón":" renglones"):"No hay nada que importar";
+  HXPLAN.aplica=aplica;
+}
+$("mXls").onclick=function(){
+  if(ROL!=="admin"||permiso("escolar")!=="editar")return;
+  var po=periodos();setOpts($("hpPer"),po.map(function(p){return '<option>'+esc(p)+'</option>'}).join(""));$("hpPer").value=$("mFPer").value||perAct();
+  setOpts($("hpPlan"),'<option value="">Todos los planes</option>'+PL.map(function(p){return '<option>'+esc(p.k)+'</option>'}).join(""));$("hpPlan").value=$("mFPlan").value||"";
+  hpAuto();$("hpMsg").textContent="";$("dHp").showModal();
+};
+function hpAuto(){
+  var per=$("hpPer").value,hay=Object.keys(GRP).some(function(k){return GRP[k].per===per});
+  $("hpModo").value=hay?"g":"t";$("hpGrNota").textContent=hay?"":"Este periodo todavía no tiene grupos: se incluyen todos los cuatrimestres del plan.";
+}
+$("hpPer").onchange=hpAuto;
+$("hpCan").onclick=function(){$("dHp").close()};
+$("hpOk").onclick=async function(){
+  var b=this;b.disabled=true;$("hpMsg").style.color="var(--muted)";$("hpMsg").textContent="Preparando la plantilla…";
+  try{
+    var per=$("hpPer").value,plan=$("hpPlan").value,r=await hxPlantilla(per,plan,$("hpModo").value==="t");
+    if(!r.n){$("hpMsg").style.color="var(--bad)";$("hpMsg").textContent="No hay asignaturas para ese periodo y plan. Crea los grupos del periodo o elige «Todos los cuatrimestres del plan».";b.disabled=false;return}
+    await saveFile("plantilla-horarios-"+slug(per)+(plan?"-"+slug(plan):"")+".xlsx",r.blob);
+    $("hpMsg").style.color="var(--ok)";$("hpMsg").textContent="Plantilla descargada con "+r.n+" asignaturas.";
+  }catch(e){$("hpMsg").style.color="var(--bad)";$("hpMsg").textContent="No se pudo crear la plantilla: "+((e&&e.message)||"error")}
+  b.disabled=false;
+};
+$("mXin").onclick=function(){if(ROL!=="admin"||permiso("escolar")!=="editar")return;$("mXf").value="";$("mXf").click()};
+$("mXf").onchange=async function(){
+  var f=this.files&&this.files[0];this.value="";if(!f)return;var msg=$("mPreMsg");
+  if(f.size>8*1048576){msg.style.color="var(--bad)";msg.textContent="El archivo es demasiado grande (máximo 8 MB).";return}
+  msg.style.color="var(--muted)";msg.textContent="Leyendo "+f.name+"…";
+  try{
+    var H=await xlLee(await f.arrayBuffer()),hoja=H["Horarios"]||H[Object.keys(H)[0]];
+    var res=hxAnaliza(hoja);
+    if(res.error){msg.style.color="var(--bad)";msg.textContent=res.error;return}
+    HXPLAN={res:res,archivo:f.name};msg.textContent="";
+    $("hxArch").textContent="Archivo: "+f.name+" · "+res.filas.length+" renglones leídos.";$("hxProb").checked=res.resumen.errores>0;$("hxMsg").textContent="";hxPinta();$("dHx").showModal();$("dHx").scrollTop=0;
+  }catch(e){msg.style.color="var(--bad)";msg.textContent="No se pudo leer el archivo: "+((e&&e.message)||"error")}
+};
+$("hxProb").onchange=hxPinta;
+$("hxCan").onclick=function(){$("dHx").close()};
+$("hxOk").onclick=async function(){
+  if(!HXPLAN||ROL!=="admin")return;var b=this;b.disabled=true;
+  var L=HXPLAN.res.filas.filter(function(o){return !o.errores.length&&!o.omitida&&(o.nuevo||o.cambios.length)}),i,n=0;
+  $("hxMsg").style.color="var(--muted)";$("hxMsg").textContent="Guardando…";
+  try{
+    for(i=0;i<L.length;i+=10){
+      await Promise.all(L.slice(i,i+10).map(function(o){var id=o.id||uid();return DBH.doc("materias/"+id).set(o.d).then(function(){MAT[id]=o.d;n++})}));
+      $("hxMsg").textContent="Guardando… "+n+" de "+L.length;
+    }
+    var r=HXPLAN.res.resumen;$("dHx").close();renderMat();
+    $("mPreMsg").style.color="var(--ok)";$("mPreMsg").textContent="Horarios importados: "+r.nuevas+" nuevas y "+r.actualizadas+" actualizadas"+(r.errores?"; "+r.errores+" renglones con errores no se importaron":"")+".";
+    HXPLAN=null;
+  }catch(e){$("hxMsg").style.color="var(--bad)";$("hxMsg").textContent="No se pudo guardar todo ("+n+" de "+L.length+"). Revisa el calendario y vuelve a importar el archivo: no se duplicará nada.";dberr(e);renderMat()}
+  b.disabled=false;
+};
+
 /* ---- Calendario del periodo nuevo: materias que siguen según el plan y el bloque ---- */
 function calPrevia(plan,nom,per){
   var po=periodos(),ip=po.indexOf(per),mejor=null,mi=-1,n1=nz(nom);

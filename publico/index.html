@@ -582,8 +582,16 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
     <h2 style="margin-top:12px">Docentes</h2>
     <p class="hint" id="dcMsg" style="min-height:1.3em"></p>
     <div class="wrap"><table style="min-width:640px"><thead><tr><th>Nombre</th><th>Especialidad</th><th>Teléfono</th><th>Correo</th><th class="n">Asignaturas</th><th class="n">Sesiones</th><th>Expediente</th><th>Planeaciones</th><th>Acceso</th><th></th></tr></thead><tbody id="dcTb"></tbody></table></div>
-    <div class="bar need-admin" style="margin-top:10px"><button id="dcAccAll">Crear acceso a todos los docentes sin usuario</button></div>
-    <div id="dcAcc" hidden>
+    <div class="bar need-admin" style="margin-top:10px"><button id="dcAccAll">Crear acceso a todos los docentes sin usuario</button><button id="dcAccSel">Generar claves y descargar accesos (varios docentes)…</button><button id="dcUsrCsv">Descargar lista de usuarios (CSV, sin contraseñas)</button></div>
+    <dialog id="dDaM" style="width:min(640px,98vw)">
+  <h2>Generar claves de varios docentes</h2>
+  <p class="hint">Marca a los docentes. Se crea una <b>contraseña nueva</b> para cada uno y se te muestra junto con su usuario para descargarla en CSV. <b>La contraseña anterior deja de funcionar</b>: si un docente ya la había cambiado, tendrá que usar la nueva.</p>
+  <div class="bar" style="margin:0 0 6px"><button id="daTodos">Todos</button><button id="daSin">Solo sin acceso</button><button id="daNing">Ninguno</button><span class="hint" id="daN"></span></div>
+  <div id="daLista" style="max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:6px 10px"></div>
+  <p class="hint" id="daMsg" role="status" style="min-height:1.3em"></p>
+  <div class="bar" style="margin:0"><button class="p" id="daOk">Generar y mostrar accesos</button><span class="grow"></span><button id="daCan">Cancelar</button></div>
+</dialog>
+<div id="dcAcc" hidden>
       <h2 style="margin-top:12px">Accesos creados</h2>
       <p class="hint">Entrega a cada docente su usuario y su contraseña. Por seguridad, las contraseñas solo se muestran en esta pantalla y se guardan cifradas. Si se pierde una, usa «Restablecer clave».</p>
       <div class="wrap"><table style="min-width:420px"><thead><tr><th>Docente</th><th>Usuario</th><th>Contraseña</th></tr></thead><tbody id="dcAccTb"></tbody></table></div>
@@ -6492,6 +6500,32 @@ function renderAcc(){
   $("dcAccTb").innerHTML=ACCNEW.map(function(a){return '<tr><td>'+esc(a.doc)+'</td><td><b>'+esc(a.u)+'</b></td><td><code>'+esc(a.p)+'</code></td></tr>'}).join("");
 }
 $("dcAccAll").onclick=function(){accesosDoc(Object.keys(DOC).filter(function(k){return !usuarioDoc(k)}))};
+function daPinta(){
+  var L=Object.keys(DOC).map(function(k){return {id:k,n:DOC[k].nombre}}).sort(function(a,b){return String(a.n).localeCompare(String(b.n))});
+  $("daLista").innerHTML=L.map(function(d){var u=usuarioDoc(d.id);return '<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink);padding:3px 0"><input type="checkbox" data-da="'+attr(d.id)+'" data-con="'+(u?1:0)+'" style="width:auto" checked> '+esc(d.n)+' <span class="hint">· '+(u?"usuario "+esc(u.u):"sin acceso")+'</span></label>'}).join("")||'<p class="hint">No hay docentes registrados.</p>';
+  daCuenta();
+}
+function daSel(){return [].filter.call($("daLista").querySelectorAll("[data-da]"),function(i){return i.checked}).map(function(i){return i.dataset.da})}
+function daCuenta(){$("daN").textContent=daSel().length+" seleccionados"}
+$("dcAccSel").onclick=function(){$("daMsg").textContent="";daPinta();$("dDaM").showModal()};
+$("daCan").onclick=function(){$("dDaM").close()};
+$("daLista").onchange=daCuenta;
+$("daTodos").onclick=function(){[].forEach.call($("daLista").querySelectorAll("[data-da]"),function(i){i.checked=true});daCuenta()};
+$("daNing").onclick=function(){[].forEach.call($("daLista").querySelectorAll("[data-da]"),function(i){i.checked=false});daCuenta()};
+$("daSin").onclick=function(){[].forEach.call($("daLista").querySelectorAll("[data-da]"),function(i){i.checked=i.dataset.con==="0"});daCuenta()};
+$("daOk").onclick=async function(){
+  var ids=daSel();if(!ids.length){$("daMsg").style.color="var(--bad)";$("daMsg").textContent="Marca al menos un docente.";return}
+  var con=ids.filter(function(k){return usuarioDoc(k)}).length;
+  if(con&&!confirm("Se generará una contraseña nueva para "+ids.length+" docente"+(ids.length===1?"":"s")+" ("+con+" ya tenía"+(con===1?"":"n")+" usuario). Las contraseñas anteriores dejarán de funcionar. ¿Continuar?"))return;
+  var b=this;b.disabled=true;$("daMsg").style.color="var(--muted)";$("daMsg").textContent="Generando…";
+  var antes=ACCNEW.length;await accesosDoc(ids);b.disabled=false;
+  if(ACCNEW.length>antes){$("dDaM").close();$("dcAcc").scrollIntoView({block:"start"});$("dcMsg").textContent="Se generaron "+(ACCNEW.length-antes)+" accesos. Descárgalos en «Descargar accesos (CSV)» (las contraseñas solo se muestran ahora)."}
+  else{$("daMsg").style.color="var(--bad)";$("daMsg").textContent="No se pudieron generar los accesos."}
+};
+$("dcUsrCsv").onclick=function(){
+  var L=Object.keys(DOC).map(function(k){return {d:DOC[k],u:usuarioDoc(k)}}).sort(function(a,b){return String(a.d.nombre).localeCompare(String(b.d.nombre))});
+  saveFile("usuarios_docentes.csv","\uFEFFdocente,usuario,correo,telefono\r\n"+L.map(function(x){return [x.d.nombre,x.u?x.u.u:"(sin acceso)",x.d.mail||"",x.d.tel||""].map(csvq).join(",")}).join("\r\n")+"\r\n");
+};
 $("dcAccCsv").onclick=function(){saveFile("accesos_docentes.csv","\uFEFFdocente,usuario,contrasena\r\n"+ACCNEW.map(function(a){return [a.doc,a.u,a.p].map(csvq).join(",")}).join("\r\n")+"\r\n")};
 function uRolUI(){
   var d=$("uR").value==="docente";$("uDocL").hidden=!d;

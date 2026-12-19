@@ -92,3 +92,4 @@ Regla: ninguna actualización se sube a producción sin que estas pruebas pasen 
 - test_foto_perfil.py (13): editar alumno existente y subir foto, perfil muestra la imagen (también tras recargar), imagen en Documentos entregados > Fotografías crea la foto del perfil ajustada 300x396, botón "Usar como foto del perfil".
 - test_foto_fondo_rayado.py (12): fondo de rayas, persona centrada o desplazada: rostro detectado, recorte 300x396, rostro centrado, fondo claro; sin casilla solo reduce; imagen sin rostro no truena.
 - test_encuesta_docente.py (91): validaciones y permisos, borrador/publicada, estructura propia, anonimato, bloqueo con respuestas, fechas fijas, plazo propio, docente, constructor en pantalla (vista previa, publicar, duplicar, eliminar) y formulario del alumno.
+- test_accesos_docentes_masivo.py (16): selección de docentes, claves nuevas que sí entran y anteriores que dejan de funcionar, CSV con contraseñas y CSV de usuarios sin contraseñas.

@@ -6676,9 +6676,11 @@ function misClases(){
   var d=miDoc(),dd=DOC[d],out=[],po=periodos();if(!d)return out;
   var ofs=Object.keys(MAT).map(function(k){return Object.assign({id:k},MAT[k])}).filter(function(m){return m.docId===d}),usados={};
   ((dd&&dd.asig)||[]).forEach(function(a){
-    var m=ofs.find(function(o){return o.plan===a.plan&&o.per===a.per&&nz(o.nom)===nz(a.nom)});
+    var igual=function(o){return !usados[o.id]&&o.plan===a.plan&&o.per===a.per&&nz(o.nom)===nz(a.nom)};
+    var m=ofs.find(function(o){return igual(o)&&o.cuat===a.cuat})||ofs.find(igual);
     if(m)usados[m.id]=1;
-    out.push({per:a.per,plan:a.plan,cuat:a.cuat,nom:a.nom,ses:a.ses,m:m||null});
+    /* el cuatrimestre que vale es el del calendario del periodo (puede ser otro al del plan si la asignatura se tomó de otro cuatrimestre) */
+    out.push({per:a.per,plan:a.plan,cuat:m?m.cuat:a.cuat,nom:a.nom,ses:a.ses,m:m||null});
   });
   ofs.forEach(function(m){if(!usados[m.id])out.push({per:m.per,plan:m.plan,cuat:m.cuat,nom:m.nom,ses:null,m:m})});
   return out.sort(function(a,b){return po.indexOf(b.per)-po.indexOf(a.per)||String(a.plan).localeCompare(String(b.plan))||ordPlan(a,b)});

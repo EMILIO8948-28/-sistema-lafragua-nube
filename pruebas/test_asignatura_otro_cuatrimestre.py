@@ -76,6 +76,17 @@ try:
     # limpiar
     pg.evaluate("limpiaMat()")
     ok('limpiar_quita_la_seleccion',pg.input_value('#mOtro')=='' and pg.is_hidden('#mOtroNota'))
+    # --- panel del docente: el grupo sale por el cuatrimestre del calendario, no por el del plan
+    put('docentes/d1',{'nombre':'DOCENTE UNO','asig':[{'plan':PLAN,'per':PER,'cuat':3,'nom':'Materia cinco','ses':7},{'plan':PLAN,'per':PER,'cuat':1,'nom':'Materia uno','ses':7}]})
+    pg.reload();W(pg,"typeof APP!=='undefined'&&APP!==null&&DOC.d1&&(DOC.d1.asig||[]).length===2&&Object.keys(MAT).length>=2")
+    pg.evaluate("EVDD={materias:[],minimo:3};try{ir('doc')}catch(e){};ROL='docente';miDoc=function(){return 'd1'};renderDm()")
+    time.sleep(0.5)
+    fl=pg.evaluate("Array.from(document.querySelectorAll('#dmL tbody tr')).map(function(r){return r.innerText.replace(/\\s+/g,' ')})")
+    fc=[f for f in fl if f.startswith('Materia cinco')]
+    ok('el_panel_del_docente_muestra_la_asignatura_tomada_con_su_grupo',len(fc)==1 and 'Grupo 6851' in fc[0] and 'Sin grupo' not in fc[0])
+    ok('y_con_el_cuatrimestre_del_calendario',len(fc)==1 and 'cuatrimestre 1' in fc[0])
+    ok('el_docente_ve_el_boton_de_calificaciones_y_la_lista',len(fc)==1 and 'Calificaciones' in fc[0] and 'Lista (PDF)' in fc[0])
+    pg.evaluate("ROL='admin';ir('esc');etab('K');renderMat()");pg.wait_for_selector('#mXls')
     # --- Excel: plantilla con hoja del plan
     pg.click('#mXls');pg.wait_for_selector('#dHp[open]');pg.select_option('#hpPer',PER);pg.select_option('#hpPlan',PLAN);pg.select_option('#hpModo','t')
     with pg.expect_download() as dl:pg.click('#hpOk')

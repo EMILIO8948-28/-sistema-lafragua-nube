@@ -427,3 +427,8 @@ Todos los grados piden INE, acta de nacimiento y CURP. Preparatoria: + certifica
 - Se muestra "· del cuat. N (solo este periodo)" en la tabla y "(del cuat. N)" en el PDF del calendario (`calDatos`). `calPlanPrecarga` sigue proponiendo la asignatura a los grupos de su cuatrimestre original.
 - Excel: la plantilla trae la hoja **Plan de estudios** (plan, cuatrimestre, asignatura) y la instrucción 11; al importar, un renglón nuevo cuyo nombre está en el plan pero en otro cuatrimestre se carga con `deCuat` y aviso (no error); si no está en ningún cuatrimestre del plan solo avisa.
 - Prueba: `pruebas/test_asignatura_otro_cuatrimestre.py` (24, puerto 3229). `test_horarios_excel.py` actualizado (4 hojas).
+
+## act-16 · Panel del docente: grupo y calificaciones con el cuatrimestre del calendario
+- Bug: `misClases()` tomaba `cuat` de la asignatura asignada al docente (`DOC.asig`, cuatrimestre del plan). Si en el calendario del periodo la asignatura está en otro cuatrimestre (p. ej. tomada de otro cuatrimestre, `deCuat`), `renderDm` buscaba grupos con el cuatrimestre del plan (`gruposPlan(plan,per,cuat)`), no encontraba ninguno y mostraba "Sin grupo" sin botones Lista/Calificaciones.
+- Fix: al emparejar con la entrada `MAT` (primero la del mismo cuatrimestre, luego cualquiera libre) se usa `m.cuat` (cuatrimestre del calendario) como `c.cuat`. Se afectan solo vista del docente, listas PDF/CSV y encabezado de calificaciones.
+- Prueba: añadidas 3 comprobaciones a `test_asignatura_otro_cuatrimestre.py` (27).

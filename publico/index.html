@@ -541,6 +541,8 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
         <label>Periodo<select id="mPer"></select></label>
         <label>Plan de estudios<select id="mPlan"></select></label>
         <label class="full">Asignatura<input id="mNomI" list="mNomL" placeholder="Elige del plan de estudios o escribe una"><datalist id="mNomL"></datalist></label>
+        <label class="full">Tomar una asignatura de otro cuatrimestre (solo este periodo)<select id="mOtro" title="La asignatura se carga en el cuatrimestre de arriba, solo para este periodo. El plan de estudios no cambia."></select></label>
+        <p class="hint full" id="mOtroNota" hidden></p>
         <label>Cuatrimestre<input id="mCuat" type="number" min="1" max="12" value="1"></label>
         <label>Fecha de evaluación<input id="mEv" type="date"></label>
         <label>Bloque del cuatrimestre<select id="mBl"><option value="">Por la fecha de evaluación</option><option value="1">1.er bloque (meses 1 y 2)</option><option value="2">2.º bloque (meses 3 y 4)</option></select></label>
@@ -4962,7 +4964,7 @@ function renderMat(){
   var L=Object.keys(MAT).map(function(k){return Object.assign({id:k},MAT[k])}).filter(function(m){return (!fp||m.per===fp)&&(!fl||m.plan===fl)})
     .sort(function(a,b){return po.indexOf(b.per)-po.indexOf(a.per)||String(a.plan).localeCompare(String(b.plan))||ordPlan(a,b)});
   $("mTb").innerHTML=L.length?L.map(function(m){var d=DOC[m.docId];
-    return '<tr><td>'+esc(m.per)+'</td><td>'+esc(m.plan)+' · cuat. '+m.cuat+'</td><td>'+esc(m.nom)+grTxt(m)+fusTexto(m)+'</td><td>'+esc(d?d.nombre:"Sin asignar")+'</td><td>'+esc(hor(m))+'</td><td style="white-space:normal"><input type="date" data-mev="'+m.id+'" value="'+attr(m.ev||"")+'" style="width:auto" aria-label="Fecha de evaluación" '+(ROL==="admin"?"":"disabled")+'>'+(m.ev?'<br><span class="hint">Calificaciones hasta el '+esc(fd(limCal(m)))+(m.prorroga&&m.prorroga>addDias(m.ev,PLAZO_CAL)?' (prórroga)':'')+(plazoVencido(m)?' · <b style="color:var(--bad)">plazo vencido</b>':'')+'</span>':'<br><span class="hint">Sin fecha: no se avisa al docente</span>')+(blDe(m)?'<br><span class="hint">'+blDe(m)+(blDe(m)===1?".er":".º")+' bloque'+(matCerrada(m)?' · 🔒':'')+'</span>':'')+(m.ev&&(plazoVencido(m)||m.prorroga)&&ROL==="admin"?'<br><button data-mpro="'+m.id+'">Prórroga…</button>':'')+'</td><td>'+esc(m.aula||"")+'</td><td><button data-mas="'+m.id+'">Asistencia'+(asNSes(m.id)?' ('+asNSes(m.id)+')':'')+'</button> <button data-mpl="'+m.id+'">Planeación'+(plFiles(m.id).length?' ('+plFiles(m.id).length+')':'')+'</button> <button class="need-admin" data-me="'+m.id+'">Editar</button> <button class="d need-admin" data-md="'+m.id+'">Quitar</button></td></tr>'}).join(""):vacio(8,"Aún no hay asignaturas cargadas.");
+    return '<tr><td>'+esc(m.per)+'</td><td>'+esc(m.plan)+' · cuat. '+m.cuat+'</td><td>'+esc(m.nom)+(m.deCuat?' <span class="hint">· del cuat. '+m.deCuat+' (solo este periodo)</span>':'')+grTxt(m)+fusTexto(m)+'</td><td>'+esc(d?d.nombre:"Sin asignar")+'</td><td>'+esc(hor(m))+'</td><td style="white-space:normal"><input type="date" data-mev="'+m.id+'" value="'+attr(m.ev||"")+'" style="width:auto" aria-label="Fecha de evaluación" '+(ROL==="admin"?"":"disabled")+'>'+(m.ev?'<br><span class="hint">Calificaciones hasta el '+esc(fd(limCal(m)))+(m.prorroga&&m.prorroga>addDias(m.ev,PLAZO_CAL)?' (prórroga)':'')+(plazoVencido(m)?' · <b style="color:var(--bad)">plazo vencido</b>':'')+'</span>':'<br><span class="hint">Sin fecha: no se avisa al docente</span>')+(blDe(m)?'<br><span class="hint">'+blDe(m)+(blDe(m)===1?".er":".º")+' bloque'+(matCerrada(m)?' · 🔒':'')+'</span>':'')+(m.ev&&(plazoVencido(m)||m.prorroga)&&ROL==="admin"?'<br><button data-mpro="'+m.id+'">Prórroga…</button>':'')+'</td><td>'+esc(m.aula||"")+'</td><td><button data-mas="'+m.id+'">Asistencia'+(asNSes(m.id)?' ('+asNSes(m.id)+')':'')+'</button> <button data-mpl="'+m.id+'">Planeación'+(plFiles(m.id).length?' ('+plFiles(m.id).length+')':'')+'</button> <button class="need-admin" data-me="'+m.id+'">Editar</button> <button class="d need-admin" data-md="'+m.id+'">Quitar</button></td></tr>'}).join(""):vacio(8,"Aún no hay asignaturas cargadas.");
 }
 $("mFPer").onchange=$("mFPlan").onchange=renderMat;
 $("mTb").onchange=async function(e){
@@ -4974,7 +4976,7 @@ function mGrOpts(sel){
   $("mGr").innerHTML='<option value="">Todos los grupos de este plan y cuatrimestre</option>'+L.map(function(g){return '<option value="'+attr(g.id)+'">Grupo '+esc(g.num)+' · '+alumnosGr(g).length+' alumnos</option>'}).join("");
   $("mGr").value=L.some(function(g){return g.id===ant})?ant:"";
 }
-function limpiaMat(){EDM=null;$("mGr").value="";["mNomI","mAula","mIni","mFin"].forEach(function(i){$(i).value=""});$("mCuat").value="1";$("mBl").value="";$("mEv").value="";$("mFus").checked=false;$("mFusW").hidden=true;$("mAdd").textContent="Agregar al calendario"}
+function limpiaMat(){EDM=null;$("mGr").value="";["mNomI","mAula","mIni","mFin"].forEach(function(i){$(i).value=""});$("mCuat").value="1";$("mBl").value="";$("mEv").value="";$("mFus").checked=false;$("mFusW").hidden=true;MOTRO=0;mOtroOpts();$("mAdd").textContent="Agregar al calendario"}
 $("mAdd").onclick=async function(){
   if(ROL!=="admin")return;
   var nom=$("mNomI").value.trim(),ini=$("mIni").value,fin=$("mFin").value,per=$("mPer").value,plan=$("mPlan").value,doc=$("mDocSel").value;
@@ -4989,6 +4991,7 @@ $("mAdd").onclick=async function(){
   if($("mGr").value&&GRP[$("mGr").value])d.grId=$("mGr").value;
   if(fu.fus.length)d.fus=fu.fus;
   var bl=parseInt($("mBl").value,10);if(bl===1||bl===2)d.bl=bl;
+  if(MOTRO&&MOTRO!==d.cuat&&catItems(plan).some(function(i){return i.cuat===MOTRO&&nz(i.nom)===nz(nom)}))d.deCuat=MOTRO;
   try{await DBH.doc("materias/"+id).set(d);MAT[id]=d;limpiaMat();renderMat()}catch(e){dberr(e)}
 };
 /* ===================== Horarios desde Excel (plantilla e importación) ===================== */
@@ -5101,7 +5104,7 @@ function hxFilas(per,plan,todos){
           var d=pr?pr.d:{per:per,plan:pl,cuat:cu,nom:it.nom,docId:"",ini:"",fin:"",aula:"",ev:"",bl:0};
           filas.push(hxFilaDe(null,d,pr?(pr.copia?"Nueva: propuesta copiada del periodo anterior; revísala.":"Nueva: falta en el calendario."):"Nueva: falta en el calendario."))}
       });
-      Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===per&&m.plan===pl&&m.cuat===cu&&!vistos[k]&&!usados[k]}).sort(function(a,b){return nz(MAT[a].nom).localeCompare(nz(MAT[b].nom))}).forEach(function(k){usados[k]=1;filas.push(hxFilaDe(k,MAT[k],"Asignatura que no está en el plan de estudios."))});
+      Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===per&&m.plan===pl&&m.cuat===cu&&!vistos[k]&&!usados[k]}).sort(function(a,b){return nz(MAT[a].nom).localeCompare(nz(MAT[b].nom))}).forEach(function(k){usados[k]=1;filas.push(hxFilaDe(k,MAT[k],MAT[k].deCuat?"Tomada del cuatrimestre "+MAT[k].deCuat+" del plan, solo para este periodo.":"Asignatura que no está en el plan de estudios."))});
     });
   });
   Object.keys(MAT).filter(function(k){var m=MAT[k];return m.per===per&&!usados[k]&&planes.indexOf(m.plan)>-1}).sort(function(a,b){return String(MAT[a].plan).localeCompare(String(MAT[b].plan))||MAT[a].cuat-MAT[b].cuat||nz(MAT[a].nom).localeCompare(nz(MAT[b].nom))}).forEach(function(k){usados[k]=1;filas.push(hxFilaDe(k,MAT[k],"Cuatrimestre sin grupo en el periodo."))});
@@ -5121,6 +5124,8 @@ async function hxPlantilla(per,plan,todos){
   for(c=0;c<extra;c++){var r2=F.length+2+c;filas.push([{v:"",e:"txt"},{v:"",e:"txt"},{v:"",e:"cen"},{v:"",e:"txt"},{v:"",e:"cen"},{v:"",e:"txt"},{v:"",e:"cen"},{v:"",e:"hora"},{v:"",e:"hora"},{v:"",e:"txt"},{v:"",e:"fecha"},{f:fAviso(r2),e:"aviso"}])}
   var docs=Object.keys(DOC).map(function(k){return DOC[k]}).sort(function(a,b){return String(a.nombre).localeCompare(String(b.nombre))});
   var hojaD=[[{v:"Docente",e:"enc"},{v:"Especialidad",e:"enc"},{v:"Teléfono",e:"enc"}]].concat(docs.map(function(d){return [{v:d.nombre,e:"txt"},{v:d.esp||"",e:"txt"},{v:d.tel||"",e:"txt"}]}));
+  var hojaP=[[{v:"Plan de estudios",e:"enc"},{v:"Cuatrimestre",e:"enc"},{v:"Asignatura",e:"enc"}]];
+  hxPlanes(plan).forEach(function(pl){catItems(pl).slice().sort(ordPlan).forEach(function(i){hojaP.push([{v:pl,e:"txt"},{v:i.cuat,e:"cen"},{v:i.nom,e:"txt"}])})});
   var ins=["Plantilla de horarios · "+per,"",
     "1. Cada renglón es una asignatura de un plan y cuatrimestre. Las que ya están en el calendario traen sus datos; las marcadas «Nueva» traen una propuesta (docente, horario y aula del periodo anterior) que debes revisar.",
     "2. Docente: elígelo de la lista desplegable (hoja «Docentes»). Si falta, regístralo primero en Control escolar > Docentes.",
@@ -5131,7 +5136,8 @@ async function hxPlantilla(per,plan,todos){
     "7. La columna «Aviso» se marca en rojo cuando el mismo docente se traslapa con otra clase del periodo en el mismo bloque. Al importar, la plataforma NO guarda los renglones que chocan: corrige la hora, el bloque o el docente.",
     "8. No cambies Periodo, Plan, Cuatrimestre, Asignatura ni la columna ID de los renglones que ya existen. Para agregar una asignatura nueva escribe un renglón sin ID (con el periodo, plan y cuatrimestre).",
     "9. Los renglones que quites del archivo no se borran del calendario; los renglones nuevos sin ningún dato de horario se omiten.",
-    "10. Al terminar: Control escolar > Calendario > «Importar horarios (Excel)». Verás una vista previa antes de guardar."].map(function(t,i){return [i===0?{v:t,e:"tit"}:{v:t,e:"wrap"}]});
+    "10. Al terminar: Control escolar > Calendario > «Importar horarios (Excel)». Verás una vista previa antes de guardar.",
+    "11. Para llevar una asignatura de otro cuatrimestre al que estás armando (solo este periodo), agrega un renglón sin ID con el cuatrimestre DESTINO y el nombre de la asignatura tal como aparece en la hoja «Plan de estudios». El plan de estudios no se modifica."].map(function(t,i){return [i===0?{v:t,e:"tit"}:{v:t,e:"wrap"}]});
   var vals=[
     {t:"list",rango:"F2:F"+N,f1:"Docentes!$A$2:$A$"+Math.max(2,docs.length+30),et:"Docente no registrado",err:"Elige un docente de la lista. Si falta, regístralo en Control escolar > Docentes.",pt:"Docente",pr:"Elige de la lista."},
     {t:"list",rango:"G2:G"+N,f1:'"1,2"',et:"Bloque",err:"Escribe 1 o 2.",pt:"Bloque",pr:"1 = primer bloque, 2 = segundo bloque."},
@@ -5141,6 +5147,7 @@ async function hxPlantilla(per,plan,todos){
   var blob=await xlEscribe([
     {n:"Horarios",filas:filas,anchos:[13,26,8,40,10,32,9,10,10,16,14,22,38,12],oculta:[13],cong:1,altoCab:34,filtro:"A1:N"+N,cf:[{rango:"A2:K"+N,f:'$L2<>""'}],vals:vals},
     {n:"Docentes",filas:hojaD,anchos:[36,26,16],cong:1},
+    {n:"Plan de estudios",filas:hojaP,anchos:[34,13,60],cong:1},
     {n:"Instrucciones",filas:ins,anchos:[130]}
   ]);
   return {blob:blob,n:F.length};
@@ -5221,7 +5228,10 @@ function hxAnaliza(aoa){
         if(!dId&&!ini&&!fin&&!aula&&!o.ev){o.omitida=true}
         var d2={per:per,plan:pk,cuat:cn,nom:nom,docId:dId,dias:["Sáb"],ini:ini,fin:fin,aula:aula,ev:o.ev};
         if(bl)d2.bl=bl;if(gid)d2.grId=gid;o.d=d2;
-        if(!catItems(pk).some(function(it){return it.cuat===cn&&nz(it.nom)===nz(nom)}))o.avisos.push("La asignatura no está en el plan de estudios.");
+        if(!catItems(pk).some(function(it){return it.cuat===cn&&nz(it.nom)===nz(nom)})){
+          var oc=catItems(pk).filter(function(it){return it.cuat!==cn&&nz(it.nom)===nz(nom)}).sort(function(a,b){return a.cuat-b.cuat})[0];
+          if(oc){d2.deCuat=oc.cuat;o.avisos.push("Se toma del cuatrimestre "+oc.cuat+" del plan y se carga en el cuatrimestre "+cn+" solo para este periodo; el plan no cambia.")}
+          else o.avisos.push("La asignatura no está en el plan de estudios.")}
       }
     }
     res.filas.push(o);
@@ -5388,7 +5398,7 @@ function calDatos(per,plan){
   var lista=Object.keys(pares).map(function(k){return pares[k]}).sort(function(a,b){var i=orden.indexOf(a.plan),j=orden.indexOf(b.plan);return (i<0?99:i)-(j<0?99:j)||String(a.plan).localeCompare(String(b.plan))||a.cuat-b.cuat});
   var porGrupo=lista.map(function(p){
     var g=gs.filter(function(x){return x.plan===p.plan&&x.cuat===p.cuat}).sort(function(a,b){return String(a.num).localeCompare(String(b.num))});
-    var mm=ms.map(function(m){var mp=matParaPlan(m,p.plan);return mp&&mp.cuat===p.cuat?{m:m,nom:mp.nom+((m.grId&&GRP[m.grId]&&m.plan===p.plan)?" (grupo "+GRP[m.grId].num+")":"")}:null}).filter(Boolean).sort(function(a,b){return (blDe(a.m)||9)-(blDe(b.m)||9)||String(a.m.ini||"99").localeCompare(String(b.m.ini||"99"))||String(a.nom).localeCompare(String(b.nom))});
+    var mm=ms.map(function(m){var mp=matParaPlan(m,p.plan);return mp&&mp.cuat===p.cuat?{m:m,nom:mp.nom+((m.grId&&GRP[m.grId]&&m.plan===p.plan)?" (grupo "+GRP[m.grId].num+")":"")+(m.deCuat&&m.plan===p.plan?" (del cuat. "+m.deCuat+")":"")}:null}).filter(Boolean).sort(function(a,b){return (blDe(a.m)||9)-(blDe(b.m)||9)||String(a.m.ini||"99").localeCompare(String(b.m.ini||"99"))||String(a.nom).localeCompare(String(b.nom))});
     return {plan:p.plan,cuat:p.cuat,grupos:g,mats:mm,alumnos:g.reduce(function(a,x){return a+((x.alumnos||[]).length)},0)};
   });
   var docs={};
@@ -5474,7 +5484,7 @@ $("mTb").onclick=async function(e){
   if(t.mpl){abrePl(t.mpl);return}
   if(t.mas){abreAs(t.mas);return}
   if(t.mpro){var mp=MAT[t.mpro];if(ROL!=="admin"||!mp)return;var f=prompt("Los docentes podrán capturar calificaciones de «"+mp.nom+"» hasta esta fecha (AAAA-MM-DD). Déjala vacía para quitar la prórroga.",mp.prorroga||addDias(today(),PLAZO_CAL));if(f===null)return;f=f.trim();if(f&&!/^\d{4}-\d{2}-\d{2}$/.test(f)){alert("Escribe la fecha como AAAA-MM-DD.");return}try{var dp=Object.assign({},mp);if(f)dp.prorroga=f;else delete dp.prorroga;await DBH.doc("materias/"+t.mpro).set(dp);MAT[t.mpro]=dp;renderMat()}catch(er){dberr(er)}return}
-  if(t.me){var m=MAT[t.me];EDM=t.me;$("mPer").value=m.per;$("mPlan").value=m.plan;$("mCuat").value=m.cuat;$("mNomI").value=m.nom;$("mDocSel").value=m.docId||"";$("mIni").value=m.ini;$("mFin").value=m.fin;$("mAula").value=m.aula||"";$("mBl").value=m.bl||"";$("mEv").value=m.ev||"";mGrOpts(m.grId||"");
+  if(t.me){var m=MAT[t.me];EDM=t.me;$("mPer").value=m.per;$("mPlan").value=m.plan;$("mCuat").value=m.cuat;$("mNomI").value=m.nom;$("mDocSel").value=m.docId||"";$("mIni").value=m.ini;$("mFin").value=m.fin;$("mAula").value=m.aula||"";$("mBl").value=m.bl||"";$("mEv").value=m.ev||"";mGrOpts(m.grId||"");MOTRO=m.deCuat||0;mOtroOpts();
     fusEditar(m);$("mAdd").textContent="Guardar cambios"}
   if(t.md&&ROL==="admin"&&confirm("¿Quitar "+MAT[t.md].nom+" del calendario? Las calificaciones ya capturadas se conservan en el historial.")){
     try{await DBH.doc("materias/"+t.md).delete();delete MAT[t.md];renderMat()}catch(er){dberr(er)}
@@ -5614,9 +5624,25 @@ $("pExp").onclick=function(){
 function fillDl(){
   $("mNomL").innerHTML=catItems($("mPlan").value).slice().sort(function(a,b){return ordPlan(a,b)}).map(function(x){return '<option value="'+attr(x.nom)+'">Cuatrimestre '+x.cuat+'</option>'}).join("");
 }
-$("mPlan").onchange=function(){fillDl();mGrOpts()};$("mPer").onchange=$("mCuat").onchange=$("mCuat").oninput=function(){mGrOpts()};
-$("mNomI").oninput=function(){var n=nz(this.value),x=catItems($("mPlan").value).find(function(i){return nz(i.nom)===n});if(x){$("mCuat").value=x.cuat;mGrOpts()}};
-var _renderMat=renderMat;renderMat=function(){_renderMat();fillDl();mGrOpts()};
+var MOTRO=0;
+function mOtroOpts(){
+  var s=$("mOtro"),cu=parseInt($("mCuat").value,10)||0,it=catItems($("mPlan").value).filter(function(i){return i.cuat!==cu}).slice().sort(ordPlan),sel=null,n=nz($("mNomI").value);
+  if(MOTRO&&n)sel=it.find(function(i){return i.cuat===MOTRO&&nz(i.nom)===n});
+  if(!sel)MOTRO=0;
+  s.innerHTML='<option value="">No: usar una del plan de este cuatrimestre</option>'+it.map(function(i){return '<option value="'+attr(i.id)+'">Cuat. '+i.cuat+' · '+esc(i.nom)+'</option>'}).join("");
+  s.value=sel?sel.id:"";
+  $("mOtroNota").hidden=!sel;
+  if(sel)$("mOtroNota").textContent="«"+sel.nom+"» pertenece al cuatrimestre "+sel.cuat+" del plan. Se cargará en el cuatrimestre "+cu+" solo para este periodo; el plan de estudios no se modifica.";
+}
+$("mOtro").onchange=function(){
+  var x=catItems($("mPlan").value).find(function(i){return i.id===$("mOtro").value});
+  if(x){MOTRO=x.cuat;$("mNomI").value=x.nom;mOtroOpts();mGrOpts();if($("mFus").checked)fusForm()}else{MOTRO=0;mOtroOpts()}
+};
+$("mPlan").onchange=function(){MOTRO=0;fillDl();mOtroOpts();mGrOpts()};$("mPer").onchange=$("mCuat").onchange=$("mCuat").oninput=function(){mOtroOpts();mGrOpts()};
+$("mNomI").oninput=function(){var n=nz(this.value),x=catItems($("mPlan").value).find(function(i){return nz(i.nom)===n});
+  if(MOTRO&&x&&x.cuat===MOTRO)return;
+  MOTRO=0;if(x){$("mCuat").value=x.cuat;mGrOpts()}mOtroOpts()};
+var _renderMat=renderMat;renderMat=function(){_renderMat();fillDl();mOtroOpts();mGrOpts()};
 /* ===== Contenido de la asignatura: texto y PDF ===== */
 var CTID=null,CTPLAN="",CTDOC={},ASSETS=null;
 async function openCt(id,planOpt){

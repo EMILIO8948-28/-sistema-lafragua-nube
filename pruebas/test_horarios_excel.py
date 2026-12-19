@@ -45,7 +45,7 @@ try:
     d=dl.value;path='/tmp/hx_out/plantilla.xlsx';d.save_as(path)
     ok('el_archivo_se_llama_plantilla_horarios',d.suggested_filename.startswith('plantilla-horarios-') and d.suggested_filename.endswith('.xlsx'))
     wb=openpyxl.load_workbook(path)
-    ok('trae_las_hojas_Horarios_Docentes_Instrucciones',wb.sheetnames==['Horarios','Docentes','Instrucciones'])
+    ok('trae_las_hojas_Horarios_Docentes_Plan_Instrucciones',wb.sheetnames==['Horarios','Docentes','Plan de estudios','Instrucciones'])
     ws=wb['Horarios'];cab=[c.value for c in ws[1]]
     ok('las_columnas_son_las_esperadas',cab[:11]==['Periodo','Plan de estudios','Cuatrimestre','Asignatura','Grupo (opcional)','Docente','Bloque (1 o 2)','Hora de inicio','Hora de fin','Aula','Fecha de evaluación'])
     filas=[[c.value for c in r] for r in ws.iter_rows(min_row=2)]

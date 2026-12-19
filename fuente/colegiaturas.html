@@ -577,7 +577,7 @@ code{background:var(--bg);padding:1px 5px;border-radius:4px;font-size:12px}
     <h2 style="margin-top:12px">Docentes</h2>
     <p class="hint" id="dcMsg" style="min-height:1.3em"></p>
     <div class="wrap"><table style="min-width:640px"><thead><tr><th>Nombre</th><th>Especialidad</th><th>Teléfono</th><th>Correo</th><th class="n">Asignaturas</th><th class="n">Sesiones</th><th>Expediente</th><th>Planeaciones</th><th>Acceso</th><th></th></tr></thead><tbody id="dcTb"></tbody></table></div>
-    <div class="bar need-admin" style="margin-top:10px"><button id="dcAccAll">Crear acceso a todos los docentes sin usuario</button><button id="dcAccSel">Generar claves y descargar accesos (varios docentes)…</button><button id="dcUsrCsv">Descargar lista de usuarios (CSV, sin contraseñas)</button></div>
+    <div class="bar need-admin" style="margin-top:10px"><button id="dcAccAll">Crear acceso a todos los docentes sin usuario</button><button id="dcAccSel">Generar claves y descargar accesos (varios docentes)…</button><button id="dcUsrCsv">Descargar lista de usuarios (CSV, sin contraseñas)</button><button id="dcCrAll" title="Abre Credenciales con «Todos los docentes» elegido: formato, vigencia y vista previa">Credenciales de docentes (PDF)…</button></div>
     <dialog id="dDaM" style="width:min(640px,98vw)">
   <h2>Generar claves de varios docentes</h2>
   <p class="hint">Marca a los docentes. Se crea una <b>contraseña nueva</b> para cada uno y se te muestra junto con su usuario para descargarla en CSV. <b>La contraseña anterior deja de funcionar</b>: si un docente ya la había cambiado, tendrá que usar la nueva.</p>
@@ -4843,7 +4843,7 @@ function renderDoc(){
   $("dcAccAll").parentNode.hidden=!base;
   $("dcTb").innerHTML=L.length?L.map(function(d){var n=(d.asig||[]).length,ss=sesTot(d);
     var acc=base?'<button data-ac="'+d.id+'">'+(usuarioDoc(d.id)?'Restablecer clave':'Crear acceso')+'</button> ':'',exp=puedeExp()?'<button data-ex="'+d.id+'">Expediente</button> ':'';
-    return '<tr><td>'+esc(d.nombre)+'</td><td>'+esc(d.esp||"")+'</td><td>'+esc(d.tel||"")+'</td><td>'+esc(d.mail||"")+'</td><td class="n">'+n+'</td><td class="n">'+ss+'</td><td>'+dxCelda(d.id)+'</td><td style="white-space:normal;min-width:150px">'+planResDoc(d.id)+'</td><td>'+(usuarioDoc(d.id)?esc(usuarioDoc(d.id).u):'<span class="hint">Sin acceso</span>')+'</td><td>'+acc+exp+(puedeRevisar()?'<button data-rv="'+d.id+'">Planeaciones</button> ':'')+(puedeHn()?'<button data-hn="'+d.id+'">Contrato</button> ':'')+'<button data-da="'+d.id+'">Asignaturas</button> <button class="need-admin" data-ed="'+d.id+'">Editar</button> <button class="d need-admin" data-dl="'+d.id+'">Quitar</button></td></tr>'}).join(""):vacio(10,"Aún no hay docentes registrados.");
+    return '<tr><td>'+esc(d.nombre)+'</td><td>'+esc(d.esp||"")+'</td><td>'+esc(d.tel||"")+'</td><td>'+esc(d.mail||"")+'</td><td class="n">'+n+'</td><td class="n">'+ss+'</td><td>'+dxCelda(d.id)+'</td><td style="white-space:normal;min-width:150px">'+planResDoc(d.id)+'</td><td>'+(usuarioDoc(d.id)?esc(usuarioDoc(d.id).u):'<span class="hint">Sin acceso</span>')+'</td><td>'+acc+exp+(puedeRevisar()?'<button data-rv="'+d.id+'">Planeaciones</button> ':'')+(puedeHn()?'<button data-hn="'+d.id+'">Contrato</button> ':'')+'<button data-da="'+d.id+'">Asignaturas</button> <button class="need-admin" data-cr="'+d.id+'" title="Credencial PVC de este docente (frente y reverso)">Credencial</button> <button class="need-admin" data-ed="'+d.id+'">Editar</button> <button class="d need-admin" data-dl="'+d.id+'">Quitar</button></td></tr>'}).join(""):vacio(10,"Aún no hay docentes registrados.");
 }
 function limpiaDc(){EDD=null;["dcNom","dcEsp","dcTel","dcMail"].forEach(function(i){$(i).value=""});$("dcAdd").textContent="Agregar docente"}
 $("dcAdd").onclick=async function(){
@@ -4856,6 +4856,7 @@ $("dcAdd").onclick=async function(){
 $("dcTb").onclick=async function(e){
   var t=e.target.dataset;
   if(t.ac){accesosDoc([t.ac]);return}
+  if(t.cr){credDocente(t.cr);return}
   if(t.da)return openDa(t.da);
   if(t.ex)return abreDx(t.ex,false);
   if(t.rv)return abreRv(t.rv);
@@ -12319,6 +12320,15 @@ $("fpFile").onchange=async function(){
 };
 $("fpCls").onclick=function(){$("dFp").close()};
 /* ---- Credencial de docentes ---- */
+async function credDocente(did){
+  if(ROL!=="admin"||!DOC[did])return;
+  var x=credDocentes().find(function(c){return c.did===did});if(!x)return;
+  if(!FOT[x.id]&&!confirm(DOC[did].nombre+" todavía no tiene fotografía (se carga en su Expediente o la sube el propio docente). ¿Generar la credencial con el recuadro de la foto vacío?"))return;
+  var m=$("dcMsg");m.style.color="var(--muted)";m.textContent="Generando la credencial…";
+  try{await credencialesPDF([x],finPeriodo(),"tarjeta","credencial-docente-"+slug(DOC[did].nombre)+".pdf");m.style.color="var(--ok)";m.textContent="Credencial de "+DOC[did].nombre+" generada (54 × 85.6 mm, frente y reverso, vigente hasta el "+fd(finPeriodo())+")."}
+  catch(e){m.style.color="var(--bad)";m.textContent="No se pudo generar la credencial.";dberr(e)}
+}
+$("dcCrAll").onclick=function(){etab("R");$("crAlc").value="docentes";renderCred()};
 function credDocentes(){
   return Object.keys(DOC).map(function(k){var d=DOC[k],x=DXD[k]||{},id="doc:"+k;if(x.foto)FOT[id]={d:x.foto};else delete FOT[id];
     return {id:id,did:k,esDoc:true,nombre:d.nombre,mat:"DOC-"+String(k).slice(0,6).toUpperCase(),esp:d.esp||"Docente",tel:d.tel||"",mail:d.mail||"",tut:"",tutTel:"",ingreso:""}});

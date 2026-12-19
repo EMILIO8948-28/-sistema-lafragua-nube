@@ -96,3 +96,4 @@ Regla: ninguna actualización se sube a producción sin que estas pruebas pasen 
 
 - `test_horarios_excel.py` (38): plantilla xlsx (hojas, listas, validaciones, formato condicional, fórmula de aviso con LibreOffice), importación, choques de docente, errores y permisos. Puerto 3228.
 - `test_asignatura_otro_cuatrimestre.py` (24): asignatura tomada de otro cuatrimestre (formulario y Excel), plan intacto. Puerto 3229.
+- `test_credencial_docente.py` (14): botones de credencial en Docentes, PDF frente/reverso, aviso sin foto, masivo. Puerto 3230.

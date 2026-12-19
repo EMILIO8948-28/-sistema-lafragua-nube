@@ -432,3 +432,9 @@ Todos los grados piden INE, acta de nacimiento y CURP. Preparatoria: + certifica
 - Bug: `misClases()` tomaba `cuat` de la asignatura asignada al docente (`DOC.asig`, cuatrimestre del plan). Si en el calendario del periodo la asignatura está en otro cuatrimestre (p. ej. tomada de otro cuatrimestre, `deCuat`), `renderDm` buscaba grupos con el cuatrimestre del plan (`gruposPlan(plan,per,cuat)`), no encontraba ninguno y mostraba "Sin grupo" sin botones Lista/Calificaciones.
 - Fix: al emparejar con la entrada `MAT` (primero la del mismo cuatrimestre, luego cualquiera libre) se usa `m.cuat` (cuatrimestre del calendario) como `c.cuat`. Se afectan solo vista del docente, listas PDF/CSV y encabezado de calificaciones.
 - Prueba: añadidas 3 comprobaciones a `test_asignatura_otro_cuatrimestre.py` (27).
+
+## act-17 · Credenciales de docentes desde el módulo Docentes
+- La generación ya existía en Control escolar → Credenciales ("Un docente" / "Todos los docentes", `credDocentes()`, diseño verde azulado "DOCENTE", matrícula `DOC-xxxxxx`, foto de `docentes_docs/<id>.foto`). Ahora hay accesos directos en Control escolar → Docentes:
+  - Botón **Credencial** por docente (`data-cr`, `credDocente(did)`): PDF PVC 54 × 85.6 mm frente y reverso, vigencia `finPeriodo()`, archivo `credencial-docente-<nombre>.pdf`; si no tiene foto pregunta antes de generar con el recuadro vacío.
+  - Botón **Credenciales de docentes (PDF)…** (`#dcCrAll`): abre la pestaña Credenciales con "Todos los docentes" ya elegido (formato, vigencia, vista previa, solo con foto).
+- Prueba: `pruebas/test_credencial_docente.py` (14; usa el registro de dibujo de jsPDF como `test_credencial_pvc.py`, puerto 3230). Nota: `test_foto_docente.py` requiere `/tmp/cred_replay.py` (archivo temporal que no está en el repo).
